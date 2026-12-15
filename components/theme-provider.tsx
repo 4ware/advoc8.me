@@ -30,7 +30,9 @@ function isTypingTarget(target: EventTarget | null) {
     target.isContentEditable ||
     target.tagName === "INPUT" ||
     target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
+    target.tagName === "SELECT" ||
+    // Letters jump to the items of an open menu.
+    target.closest('[role="menu"]') !== null
   )
 }
 

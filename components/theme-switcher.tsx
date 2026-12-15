@@ -1,46 +1,45 @@
 "use client"
 
-import * as React from "react"
-import { MoonIcon, SunIcon } from "lucide-react"
+import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
 import { useTheme } from "next-themes"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
-/**
- * Light/dark mode switcher for the navbar.
- *
- * Renders a placeholder until mounted so server and client markup match
- * (next-themes only knows the resolved theme on the client).
- */
+const themes = [
+  { value: "light", label: "Hell", icon: SunIcon },
+  { value: "dark", label: "Dunkel", icon: MoonIcon },
+  { value: "system", label: "System", icon: MonitorIcon },
+]
+
+/** Menu for a light or dark color scheme, or the one of the device. */
 export function ThemeSwitcher() {
-  const { resolvedTheme, setTheme } = useTheme()
-  const [mounted, setMounted] = React.useState(false)
-
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  if (!mounted) {
-    return (
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-hidden="true"
-        tabIndex={-1}
-        className="invisible"
-      >
-        <SunIcon />
-      </Button>
-    )
-  }
-
+  const { theme, setTheme } = useTheme()
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Farbschema wechseln"
-      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-    >
-      {resolvedTheme === "dark" ? <SunIcon /> : <MoonIcon />}
-    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label="Farbschema wechseln"
+        render={<Button variant="ghost" size="icon" />}
+      >
+        {/* Chosen by CSS, because the server doesn't know the theme. */}
+        <SunIcon className="dark:hidden" />
+        <MoonIcon className="hidden dark:block" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-36">
+        <DropdownMenuRadioGroup value={theme} onValueChange={(value) => setTheme(value)}>
+          {themes.map(({ value, label, icon: Icon }) => (
+            <DropdownMenuRadioItem key={value} value={value} closeOnSelect>
+              <Icon />
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
