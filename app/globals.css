@@ -7,7 +7,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-sans);
+    --font-heading: var(--font-manrope);
     --font-sans: var(--font-sans);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
@@ -40,6 +40,11 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-wash: var(--wash);
+    --color-heading: var(--heading);
+    --color-navy: var(--navy);
+    --color-navy-foreground: var(--navy-foreground);
+    --shadow-float: var(--float-shadow);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -49,73 +54,87 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Palette adopted from advocate-firm-preview.lovable.app:
+   warm near-white background, dark warm-brown text, dark navy primary,
+   mid-blue secondary, red accent, cool gray muted tones. */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --background: oklch(99.0339% .0084113 325.64);
+    --foreground: oklch(22.4424% .0073872 67.437);
+    --card: oklch(100% 0 0);
+    --card-foreground: oklch(22.4424% .0073872 67.437);
+    --popover: oklch(100% 0 0);
+    --popover-foreground: oklch(22.4424% .0073872 67.437);
+    --primary: oklch(28.7737% .115921 263.649);
+    --primary-foreground: oklch(99.0339% .0084113 325.64);
+    --secondary: oklch(96% .018 244);
+    --secondary-foreground: oklch(63.4346% .118817 242.234);
+    --muted: oklch(96.6% .007 260);
+    --muted-foreground: oklch(51% .02 258);
+    --accent: oklch(58.5699% .201861 12.1343);
+    --accent-foreground: oklch(99.0339% .0084113 325.64);
+    --destructive: oklch(58.5699% .201861 12.1343);
+    --border: oklch(92.2% .012 260);
+    --input: oklch(92.2% .012 260);
+    --ring: oklch(28.7737% .115921 263.649);
+    --chart-1: oklch(63.4346% .118817 242.234);
+    --chart-2: oklch(28.7737% .115921 263.649);
+    --chart-3: oklch(58.5699% .201861 12.1343);
+    --chart-4: oklch(51% .02 258);
+    --chart-5: oklch(96.6% .007 260);
+    --radius: 0.6rem;
+    --wash: oklch(96% .018 244);
+    --heading: oklch(28.7737% .115921 263.649);
+    /* Brand navy surfaces stay navy in both color schemes. */
+    --navy: oklch(28.7737% .115921 263.649);
+    --navy-foreground: oklch(99.0339% .0084113 325.64);
+    --float-shadow: 0 20px 60px color-mix(in srgb, var(--navy) 9%, transparent);
+    --sidebar: oklch(96.6% .007 260);
+    --sidebar-foreground: oklch(22.4424% .0073872 67.437);
+    --sidebar-primary: oklch(28.7737% .115921 263.649);
+    --sidebar-primary-foreground: oklch(99.0339% .0084113 325.64);
+    --sidebar-accent: oklch(92.2% .012 260);
+    --sidebar-accent-foreground: oklch(22.4424% .0073872 67.437);
+    --sidebar-border: oklch(92.2% .012 260);
+    --sidebar-ring: oklch(28.7737% .115921 263.649);
 }
 
+/* Dark palette derived from the brand hues (navy, blue, red) with the
+   warm-brown dark tone as background, since the reference is light-only. */
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --background: oklch(22.4424% .0073872 67.437);
+    --foreground: oklch(99.0339% .0084113 325.64);
+    --card: oklch(26.5% .008 67.437);
+    --card-foreground: oklch(99.0339% .0084113 325.64);
+    --popover: oklch(26.5% .008 67.437);
+    --popover-foreground: oklch(99.0339% .0084113 325.64);
+    --primary: oklch(72% .12 242.234);
+    --primary-foreground: oklch(20% .08 263.649);
+    --secondary: oklch(26% .01 244);
+    --secondary-foreground: oklch(72% .12 242.234);
+    --muted: oklch(28% .008 260);
+    --muted-foreground: oklch(70% .015 260);
+    --accent: oklch(66% .19 12.1343);
+    --accent-foreground: oklch(98% .01 325.64);
+    --destructive: oklch(66% .19 12.1343);
+    --border: oklch(99.0339% .0084113 325.64 / 12%);
+    --input: oklch(99.0339% .0084113 325.64 / 16%);
+    --ring: oklch(63.4346% .118817 242.234);
+    --chart-1: oklch(72% .12 242.234);
+    --chart-2: oklch(63.4346% .118817 242.234);
+    --chart-3: oklch(66% .19 12.1343);
+    --chart-4: oklch(70% .015 260);
+    --chart-5: oklch(32% .06 263.649);
+    --wash: oklch(30% .03 244);
+    --heading: oklch(99.0339% .0084113 325.64);
+    --float-shadow: 0 20px 60px oklch(0% 0 0 / 40%);
+    --sidebar: oklch(26.5% .008 67.437);
+    --sidebar-foreground: oklch(99.0339% .0084113 325.64);
+    --sidebar-primary: oklch(72% .12 242.234);
+    --sidebar-primary-foreground: oklch(20% .08 263.649);
+    --sidebar-accent: oklch(32% .06 263.649);
+    --sidebar-accent-foreground: oklch(99.0339% .0084113 325.64);
+    --sidebar-border: oklch(99.0339% .0084113 325.64 / 12%);
+    --sidebar-ring: oklch(63.4346% .118817 242.234);
 }
 
 @layer base {
@@ -129,13 +148,13 @@
     @apply font-sans;
     }
   /* Smooth scrolling for in-page anchors, honoring reduced-motion users.
-     scroll-padding keeps anchored sections clear of the sticky header. */
+     scroll-padding leaves some air above anchored sections. */
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
     }
   }
   html {
-    scroll-padding-top: 4rem;
+    scroll-padding-top: 2rem;
   }
 }

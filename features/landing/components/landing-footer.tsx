@@ -1,23 +1,24 @@
+import { ArrowUpRightIcon } from "lucide-react"
 import { Logo } from "@/components/logo"
-import { Separator } from "@/components/ui/separator"
 
 export function LandingFooter() {
   return (
-    <footer className="border-t">
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-6 py-8 sm:flex-row">
-        <div className="flex flex-col items-center gap-1 sm:items-start">
-          <Logo />
-          <p className="text-xs text-muted-foreground">
-            Offene Software. Für eine starke Kanzlei.
-          </p>
-        </div>
-        <div className="flex items-center gap-4 text-sm text-muted-foreground">
-          <a href="#open-source" className="transition-colors hover:text-foreground">
-            Open Source
-          </a>
-          <Separator orientation="vertical" className="hidden h-4 sm:block" />
-          <span>© 2026 advoc8.me</span>
-        </div>
+    <footer className="mx-[5.2%] mt-[53px] flex items-center justify-between gap-5 border-t py-[30px] max-[760px]:mx-[6%] max-[760px]:mt-[35px] max-[760px]:flex-wrap max-[760px]:gap-4 max-[760px]:py-6">
+      <a href="#top" aria-label="advoc8.me zurück nach oben">
+        <Logo size="sm" />
+      </a>
+      <p className="text-[10px] text-muted-foreground max-[760px]:max-w-[135px] max-[760px]:text-[9px]">
+        Offene Software. Für eine starke Kanzlei.
+      </p>
+      <div className="flex items-center gap-6 text-[9px] text-muted-foreground max-[760px]:w-full max-[760px]:justify-between max-[760px]:border-t max-[760px]:pt-[18px]">
+        <span>© {new Date().getFullYear()} advoc8.me</span>
+        <a
+          href="#open-source"
+          className="flex items-center gap-[5px] text-heading transition-colors hover:text-secondary-foreground"
+        >
+          Open Source
+          <ArrowUpRightIcon aria-hidden="true" className="size-3" />
+        </a>
       </div>
     </footer>
   )

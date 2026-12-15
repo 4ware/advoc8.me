@@ -1,39 +1,33 @@
+import { Eyebrow } from "@/features/landing/components/eyebrow"
 import { cn } from "@/lib/utils"
 
-/**
- * Shared section pattern: uppercase eyebrow label, large heading and an
- * optional description. Used by every section on the landing page.
- */
+/** Shared section pattern: eyebrow label above a large navy heading. */
 export function SectionHeading({
   eyebrow,
   title,
-  description,
-  className,
-  align = "center",
+  dot,
+  eyebrowClassName,
+  titleClassName,
 }: {
   eyebrow: string
   title: React.ReactNode
-  description?: React.ReactNode
-  className?: string
-  align?: "center" | "start"
+  dot?: boolean
+  eyebrowClassName?: string
+  titleClassName?: string
 }) {
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-3",
-        align === "center" ? "items-center text-center" : "items-start text-start",
-        className
-      )}
-    >
-      <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
+    <>
+      <Eyebrow dot={dot} className={eyebrowClassName}>
         {eyebrow}
-      </p>
-      <h2 className="max-w-2xl text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+      </Eyebrow>
+      <h2
+        className={cn(
+          "mt-[15px] font-heading text-[30px] leading-[1.35] font-semibold tracking-[-1.15px] text-heading max-[760px]:text-[26px] max-[760px]:tracking-[-0.9px]",
+          titleClassName
+        )}
+      >
         {title}
       </h2>
-      {description ? (
-        <p className="max-w-xl text-pretty text-muted-foreground">{description}</p>
-      ) : null}
-    </div>
+    </>
   )
 }

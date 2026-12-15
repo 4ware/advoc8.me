@@ -1,55 +1,46 @@
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { ArrowUpRightIcon } from "lucide-react"
+import { CodeWindow } from "@/features/landing/components/code-window"
+import { DialogButton } from "@/features/landing/components/dialog-button"
+import { GithubIcon } from "@/features/landing/components/github-icon"
 import { SectionHeading } from "@/features/landing/components/section-heading"
-import { advoc8Principles } from "@/features/landing/lib/content"
 
-/** "Offenheit ist kein Extra." — the open-source section with principles code block. */
+/** "Offenheit ist kein Extra." — inset navy card with a code window. */
 export function OpenSource() {
   return (
-    <section id="open-source" className="border-y bg-muted/40">
-      <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 py-24 lg:grid-cols-2 lg:items-center">
+    <section
+      id="open-source"
+      className="relative mx-[5.2%] grid grid-cols-[1.15fr_1fr] gap-[70px] rounded-[10px] bg-navy px-[47px] py-[53px] text-navy-foreground max-[1100px]:gap-[30px] max-[1100px]:px-[30px] max-[1100px]:py-10 max-[760px]:mx-[6%] max-[760px]:grid-cols-1 max-[760px]:gap-[38px] max-[760px]:px-[25px] max-[760px]:pt-8 max-[760px]:pb-[43px]"
+    >
+      <div>
         <SectionHeading
-          align="start"
+          dot
           eyebrow="Offenheit ist kein Extra."
+          eyebrowClassName="text-[color-mix(in_srgb,var(--navy-foreground)_65%,var(--navy))]"
+          titleClassName="my-5 text-[33px] leading-[1.35] text-navy-foreground max-[1100px]:text-[28px] max-[760px]:text-[29px]"
           title={
             <>
-              Ihre Kanzlei. Ihre Möglichkeiten.
+              Ihre Kanzlei.
               <br />
-              <span className="text-muted-foreground">Kein geschlossenes System.</span>
+              Ihre Möglichkeiten.
+              <br />
+              <span className="text-secondary-foreground">Kein geschlossenes System.</span>
             </>
           }
-          description="Gute Software braucht Vertrauen. Deshalb setzen wir auf Open Source — auf einsehbaren Code, gemeinsames Weiterdenken und echte Offenheit."
         />
-        <div className="flex flex-col gap-6">
-          <Button
-            variant="outline"
-            render={<a href="https://github.com/4ware/advoc8.me" target="_blank" rel="noreferrer" />}
-            className="self-start"
-          >
-            Das offene Projekt entdecken
-          </Button>
-          <Card>
-            <CardHeader>
-              <p className="font-mono text-xs text-muted-foreground">
-                advoc8 / unsere-prinzipien
-              </p>
-              <CardTitle className="font-mono text-sm font-normal">
-                Open by design
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-muted-foreground">
-                <code>{advoc8Principles}</code>
-              </pre>
-            </CardContent>
-            <CardFooter>
-              <p className="font-mono text-xs text-muted-foreground">
-                Offener Code. Klare Haltung.
-              </p>
-            </CardFooter>
-          </Card>
-        </div>
+        <p className="max-w-[350px] text-[12px] leading-[1.9] text-[color-mix(in_srgb,var(--navy-foreground)_72%,var(--navy))]">
+          Gute Software braucht Vertrauen. Deshalb setzen wir auf Open Source —
+          auf einsehbaren Code, gemeinsames Weiterdenken und echte Offenheit.
+        </p>
+        <DialogButton
+          dialog="source"
+          className="mt-[27px] gap-3 bg-navy-foreground text-[11px] text-navy hover:bg-navy-foreground max-[760px]:gap-3"
+        >
+          <GithubIcon className="size-[18px]" />
+          Das offene Projekt entdecken
+          <ArrowUpRightIcon className="size-[17px]" />
+        </DialogButton>
       </div>
+      <CodeWindow />
     </section>
   )
 }

@@ -1,7 +1,9 @@
 import "@/tests/setup"
 import { afterEach, describe, expect, test } from "bun:test"
-import { cleanup, render } from "@testing-library/react"
+import { cleanup, render, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { ThemeProvider } from "@/components/theme-provider"
+import { LandingDialogProvider } from "./landing-dialog-provider"
 import { LandingHeader } from "./landing-header"
 
 // bun test does not run RTL auto-cleanup across test files.
@@ -15,7 +17,9 @@ afterEach(() => {
 function renderHeader() {
   return render(
     <ThemeProvider>
-      <LandingHeader />
+      <LandingDialogProvider>
+        <LandingHeader />
+      </LandingDialogProvider>
     </ThemeProvider>
   )
 }
@@ -29,9 +33,28 @@ describe("LandingHeader", () => {
     expect(getByRole("link", { name: "FAQ" })).toHaveAttribute("href", "#faq")
   })
 
-  test("has the demo CTA", () => {
+  test("opens the demo dialog from the CTA", async () => {
+    const user = userEvent.setup()
     const { getByRole } = renderHeader()
-    expect(getByRole("link", { name: "Demo entdecken" })).toHaveAttribute("href", "#demo")
+    await user.click(getByRole("button", { name: "Demo entdecken" }))
+    expect(
+      within(document.body).getByRole("dialog", { name: "Ihre Kanzlei auf einen Blick." })
+    ).toBeInTheDocument()
+  })
+
+  test("toggles the mobile menu and closes it after navigating", async () => {
+    const user = userEvent.setup()
+    const { getByRole } = renderHeader()
+    await user.click(getByRole("button", { name: "Menü öffnen" }))
+    expect(getByRole("button", { name: "Menü schließen" })).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    )
+    await user.click(getByRole("link", { name: "FAQ" }))
+    expect(getByRole("button", { name: "Menü öffnen" })).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    )
   })
 
   test("includes the theme switcher", () => {
