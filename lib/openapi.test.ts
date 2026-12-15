@@ -17,6 +17,7 @@ describe('OpenAPI', () => {
     expect(Object.keys(document.paths)).toContain('/api/billing/invoices/{id}/issue')
     expect(Object.keys(document.paths)).toContain('/api/documents/{id}/versions/{version}/file')
     expect(Object.keys(document.paths)).toContain('/api/versions/')
+    expect(Object.keys(document.paths)).toContain('/api/controlling/revenue')
     // Better Auth's catch-all stays hidden.
     expect(Object.keys(document.paths).join()).not.toContain('/api/auth')
     const { get: health } = document.paths['/api/health']

@@ -4,6 +4,7 @@ import { authApi } from '@/features/auth/api'
 import { billingApi } from '@/features/billing/api'
 import { caseApi } from '@/features/cases/api'
 import { clientApi } from '@/features/clients/api'
+import { controllingApi } from '@/features/controlling/api'
 import { documentApi, templateApi } from '@/features/documents/api'
 import { organizationApi } from '@/features/organization/api'
 import { portalApi } from '@/features/portal/api'
@@ -53,6 +54,7 @@ const app = new Elysia({ prefix: '/api' })
   .use(billingApi)
   .use(organizationApi)
   .use(versionApi)
+  .use(controllingApi)
   .get(
     '/health',
     (): HealthResponse => ({
