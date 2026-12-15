@@ -9,6 +9,8 @@ import type {
   OpponentInput,
 } from "@/features/clients/types/client"
 import { hasPortalAccess } from "@/features/portal/lib/portal-access"
+import { takeSnapshot } from "@/features/versions/lib/snapshot"
+import { saveVersion } from "@/features/versions/lib/version-service"
 import type { Database } from "@/lib/db"
 import { clientCommunication, clientContact, clientOpponent } from "@/lib/db/schema"
 
@@ -22,6 +24,7 @@ export function saveContact(
 ) {
   return db.transaction(async (tx) => {
     const target = await lockClient(tx, staff, clientId)
+    const before = await takeSnapshot(tx, "client", target.id)
     if (contactId) {
       const updated = await tx
         .update(clientContact)
@@ -33,6 +36,7 @@ export function saveContact(
       await tx.insert(clientContact).values({ ...input, clientId: target.id })
     }
     await logAction(tx, staff, target, "contacts-changed")
+    await saveVersion(tx, staff, "client", target.id, before)
   })
 }
 
@@ -44,12 +48,14 @@ export function deleteContact(
 ) {
   return db.transaction(async (tx) => {
     const target = await lockClient(tx, staff, clientId)
+    const before = await takeSnapshot(tx, "client", target.id)
     const deleted = await tx
       .delete(clientContact)
       .where(and(eq(clientContact.id, contactId), eq(clientContact.clientId, target.id)))
       .returning({ id: clientContact.id })
     if (!deleted.length) throw new ClientError("NOT_FOUND")
     await logAction(tx, staff, target, "contacts-changed")
+    await saveVersion(tx, staff, "client", target.id, before)
   })
 }
 
@@ -62,6 +68,7 @@ export function addCommunication(
 ) {
   return db.transaction(async (tx) => {
     const target = await lockClient(tx, staff, clientId)
+    const before = await takeSnapshot(tx, "client", target.id)
     if (input.contactId) {
       const [contact] = await tx
         .select({ id: clientContact.id })
@@ -98,6 +105,7 @@ export function addCommunication(
       })
       .returning({ id: clientCommunication.id })
     await logAction(tx, staff, target, "communication-added")
+    await saveVersion(tx, staff, "client", target.id, before)
     return { id: created.id, visibleToClient }
   })
 }
@@ -110,6 +118,7 @@ export function deleteCommunication(
 ) {
   return db.transaction(async (tx) => {
     const target = await lockClient(tx, staff, clientId)
+    const before = await takeSnapshot(tx, "client", target.id)
     const scope = and(
       eq(clientCommunication.id, communicationId),
       eq(clientCommunication.clientId, target.id)
@@ -125,6 +134,7 @@ export function deleteCommunication(
     }
     await tx.delete(clientCommunication).where(scope)
     await logAction(tx, staff, target, "communication-deleted")
+    await saveVersion(tx, staff, "client", target.id, before)
   })
 }
 
@@ -137,9 +147,11 @@ export function addOpponent(
 ) {
   return db.transaction(async (tx) => {
     const target = await lockClient(tx, staff, clientId)
+    const before = await takeSnapshot(tx, "client", target.id)
     await tx.insert(clientOpponent).values({ ...input, clientId: target.id })
     await logAction(tx, staff, target, "opponents-changed")
     await recordConflictCheck(tx, staff, target)
+    await saveVersion(tx, staff, "client", target.id, before)
   })
 }
 
@@ -151,11 +163,13 @@ export function deleteOpponent(
 ) {
   return db.transaction(async (tx) => {
     const target = await lockClient(tx, staff, clientId)
+    const before = await takeSnapshot(tx, "client", target.id)
     const deleted = await tx
       .delete(clientOpponent)
       .where(and(eq(clientOpponent.id, opponentId), eq(clientOpponent.clientId, target.id)))
       .returning({ id: clientOpponent.id })
     if (!deleted.length) throw new ClientError("NOT_FOUND")
     await logAction(tx, staff, target, "opponents-changed")
+    await saveVersion(tx, staff, "client", target.id, before)
   })
 }

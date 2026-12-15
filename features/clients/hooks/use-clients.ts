@@ -14,6 +14,7 @@ import type {
   PortalInviteValues,
   StatusInput,
 } from "@/features/clients/types/client"
+import { versionsKey } from "@/features/versions/lib/query-key"
 import { api } from "@/lib/api"
 import { downloadJson } from "@/lib/download-json"
 
@@ -63,7 +64,11 @@ function useClientMutation<T, R>(mutationFn: (values: T) => Promise<R>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: clientsKey }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: clientsKey }),
+        queryClient.invalidateQueries({ queryKey: versionsKey }),
+      ]),
   })
 }
 

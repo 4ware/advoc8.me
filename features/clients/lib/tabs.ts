@@ -8,6 +8,7 @@ export const clientTabs = [
   { id: "documents", label: "Dokumente" },
   { id: "conflicts", label: "Konfliktprüfung" },
   { id: "portal", label: "Portal" },
+  { id: "versions", label: "Änderungen" },
   { id: "privacy", label: "Datenschutz" },
 ] as const
 export type ClientTab = (typeof clientTabs)[number]["id"]

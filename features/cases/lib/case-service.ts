@@ -25,6 +25,8 @@ import {
 import { ClientError } from "@/features/clients/lib/client-error"
 import { recordConflictCheck } from "@/features/clients/lib/conflict-service"
 import { getToday } from "@/features/clients/lib/retention"
+import { takeSnapshot } from "@/features/versions/lib/snapshot"
+import { saveVersion } from "@/features/versions/lib/version-service"
 import type { Database } from "@/lib/db"
 import {
   caseCounter,
@@ -257,6 +259,13 @@ async function openForChange(tx: Transaction, staff: Staff, caseId: string) {
   return { owner, current }
 }
 
+/** The result may also change the client, whose versions show it. */
+async function checkConflicts(tx: Transaction, staff: Staff, owner: typeof client.$inferSelect) {
+  const before = await takeSnapshot(tx, "client", owner.id)
+  await recordConflictCheck(tx, staff, owner)
+  await saveVersion(tx, staff, "client", owner.id, before)
+}
+
 const getOpponentNames = (parties: Array<{ name: string }>) =>
   parties.map(({ name }) => name).join(", ")
 
@@ -309,8 +318,9 @@ export function createCase(
         "party-added",
         `${partyRoleLabels.opponent}: ${getOpponentNames(parties)}`
       )
-      await recordConflictCheck(tx, staff, owner)
+      await checkConflicts(tx, staff, owner)
     }
+    await saveVersion(tx, staff, "case", created.id, null)
     return created
   })
 }
@@ -319,6 +329,7 @@ export function updateCase(db: Database, staff: Staff, caseId: string, input: Ca
   if (input.openedOn > getToday()) throw new CaseError("INVALID_DATE")
   return db.transaction(async (tx) => {
     const { owner, current } = await openForChange(tx, staff, caseId)
+    const before = await takeSnapshot(tx, "case", caseId)
     // A colleague who has left may stay responsible until someone changes it.
     if (input.responsibleUserId !== (current.responsibleUserId ?? "")) {
       await checkColleague(tx, staff, input.responsibleUserId)
@@ -329,6 +340,7 @@ export function updateCase(db: Database, staff: Staff, caseId: string, input: Ca
       .where(eq(legalCase.id, caseId))
     await logCase(tx, caseId, staff.name, "updated")
     await logAction(tx, staff, owner, "case-changed")
+    await saveVersion(tx, staff, "case", caseId, before)
   })
 }
 
@@ -341,6 +353,7 @@ export function changeCaseStatus(
 ) {
   return db.transaction(async (tx) => {
     const { owner, current } = await openForChange(tx, staff, caseId)
+    const before = await takeSnapshot(tx, "case", caseId)
     if (current.status === status) throw new CaseError("INVALID_STATUS")
     if (status === "closed") {
       const [open] = await tx
@@ -365,6 +378,7 @@ export function changeCaseStatus(
       note ? `${change}. ${note}` : change
     )
     await logAction(tx, staff, owner, "case-changed")
+    await saveVersion(tx, staff, "case", caseId, before)
   })
 }
 
@@ -378,6 +392,7 @@ export function saveParty(
 ) {
   return db.transaction(async (tx) => {
     const { owner } = await openForChange(tx, staff, caseId)
+    const before = await takeSnapshot(tx, "case", caseId)
     let previous: { role: string; name: string } | undefined
     if (partyId) {
       const scope = and(eq(caseParty.id, partyId), eq(caseParty.caseId, caseId))
@@ -395,12 +410,13 @@ export function saveParty(
       `${partyRoleLabels[input.role]}: ${input.name}`
     )
     await logAction(tx, staff, owner, "case-changed")
+    await saveVersion(tx, staff, "case", caseId, before)
     // A new name on the other side always needs a new conflict check.
     if (
       input.role === "opponent" &&
       (previous?.role !== "opponent" || previous.name !== input.name)
     ) {
-      await recordConflictCheck(tx, staff, owner)
+      await checkConflicts(tx, staff, owner)
     }
   })
 }
@@ -408,6 +424,7 @@ export function saveParty(
 export function deleteParty(db: Database, staff: Staff, caseId: string, partyId: string) {
   return db.transaction(async (tx) => {
     const { owner } = await openForChange(tx, staff, caseId)
+    const before = await takeSnapshot(tx, "case", caseId)
     const [deleted] = await tx
       .delete(caseParty)
       .where(and(eq(caseParty.id, partyId), eq(caseParty.caseId, caseId)))
@@ -421,23 +438,27 @@ export function deleteParty(db: Database, staff: Staff, caseId: string, partyId:
       `${partyRoleLabels[deleted.role]}: ${deleted.name}`
     )
     await logAction(tx, staff, owner, "case-changed")
+    await saveVersion(tx, staff, "case", caseId, before)
   })
 }
 
 export function addNote(db: Database, staff: Staff, caseId: string, { content }: NoteInput) {
   return db.transaction(async (tx) => {
     const { owner } = await openForChange(tx, staff, caseId)
+    const before = await takeSnapshot(tx, "case", caseId)
     await tx
       .insert(caseNote)
       .values({ caseId, content, authorUserId: staff.userId, authorName: staff.name })
     await logCase(tx, caseId, staff.name, "note-added")
     await logAction(tx, staff, owner, "case-changed")
+    await saveVersion(tx, staff, "case", caseId, before)
   })
 }
 
 export function deleteNote(db: Database, staff: Staff, caseId: string, noteId: string) {
   return db.transaction(async (tx) => {
     const { owner } = await openForChange(tx, staff, caseId)
+    const before = await takeSnapshot(tx, "case", caseId)
     const scope = and(eq(caseNote.id, noteId), eq(caseNote.caseId, caseId))
     const [note] = await tx.select().from(caseNote).where(scope)
     if (!note) throw new CaseError("NOT_FOUND")
@@ -445,6 +466,7 @@ export function deleteNote(db: Database, staff: Staff, caseId: string, noteId: s
     await tx.delete(caseNote).where(scope)
     await logCase(tx, caseId, staff.name, "note-deleted")
     await logAction(tx, staff, owner, "case-changed")
+    await saveVersion(tx, staff, "case", caseId, before)
   })
 }
 

@@ -16,6 +16,7 @@ import {
 import { describeDocuments } from "@/features/documents/lib/document-service"
 import { listTasks } from "@/features/tasks/lib/task-service"
 import { taskKindLabels, taskStatusLabels } from "@/features/tasks/types/task"
+import { describeVersions } from "@/features/versions/lib/version-service"
 import type { Database } from "@/lib/db"
 
 /** The client's own details with German names, as they appear in an export. */
@@ -104,6 +105,7 @@ export async function exportClient(
       Akten: await describeCases(db, clientId),
       Abrechnung: await describeBilling(db, clientId),
       Dokumente: await describeDocuments(db, clientId),
+      Änderungen: await describeVersions(db, clientId),
       Portalzugänge: detail.portalAccess.map(({ email, acceptedAt }) => ({
         "E-Mail": email,
         "Aktiviert am": acceptedAt ? new Date(acceptedAt).toISOString() : null,

@@ -33,6 +33,8 @@ import {
 } from "@/features/clients/types/client"
 import { deleteUnusedAccounts } from "@/features/portal/lib/portal-access"
 import { discardFiles, emptyTrash } from "@/features/documents/lib/document-files"
+import { takeSnapshot } from "@/features/versions/lib/snapshot"
+import { saveVersion } from "@/features/versions/lib/version-service"
 import type { Database } from "@/lib/db"
 import {
   client,
@@ -175,6 +177,7 @@ export function createClient(
         .values(opponents.map((name) => ({ clientId: created.id, name })))
     }
     await recordConflictCheck(tx, staff, created)
+    await saveVersion(tx, staff, "client", created.id, null)
     return { id: created.id }
   })
 }
@@ -315,6 +318,7 @@ export function updateClient(
 ) {
   return db.transaction(async (tx) => {
     const current = await lockClient(tx, staff, clientId)
+    const before = await takeSnapshot(tx, "client", current.id)
     // A colleague who has left may stay responsible until someone changes it.
     const keepsResponsible = input.responsibleUserId === (current.responsibleUserId ?? "")
     const columns = await toColumns(
@@ -334,6 +338,7 @@ export function updateClient(
       .returning()
     await logAction(tx, staff, updated, "updated")
     if (updated.name !== current.name) await recordConflictCheck(tx, staff, updated)
+    await saveVersion(tx, staff, "client", current.id, before)
   })
 }
 
@@ -345,6 +350,7 @@ export function changeStatus(
 ) {
   return db.transaction(async (tx) => {
     const current = await lockClient(tx, staff, clientId)
+    const before = await takeSnapshot(tx, "client", current.id)
     if (input.status === "active") {
       if (current.status === "active") throw new ClientError("INVALID_STATUS")
       if (current.conflictStatus !== "clear") throw new ClientError("CONFLICT_OPEN")
@@ -366,10 +372,14 @@ export function changeStatus(
       })
       .where(eq(client.id, current.id))
     await logAction(tx, staff, current, "status-changed")
+    await saveVersion(tx, staff, "client", current.id, before)
   })
 }
 
-/** Deletes everything about the client for good, except the anonymous log. */
+/**
+ * Deletes everything about the client for good, except the anonymous log. That
+ * includes all versions, so the log entry is the only proof of the deletion.
+ */
 export async function deleteClient(db: Database, staff: Staff, clientId: string) {
   if (!staff.canManage) throw new ClientError("FORBIDDEN")
   await db.transaction(async (tx) => {

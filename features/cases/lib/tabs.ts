@@ -6,6 +6,7 @@ export const caseTabs = [
   { id: "billing", label: "Zeiten und Abrechnung" },
   { id: "notes", label: "Notizen" },
   { id: "history", label: "Verlauf" },
+  { id: "versions", label: "Änderungen" },
 ] as const
 export type CaseTab = (typeof caseTabs)[number]["id"]
 

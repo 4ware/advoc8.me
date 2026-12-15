@@ -12,6 +12,7 @@ import type {
   PartyInput,
 } from "@/features/cases/types/case"
 import { clientsKey } from "@/features/clients/hooks/use-clients"
+import { versionsKey } from "@/features/versions/lib/query-key"
 import { api } from "@/lib/api"
 
 const cases = api.api.cases
@@ -53,6 +54,7 @@ function useCaseMutation<T, R>(mutationFn: (values: T) => Promise<R>) {
         queryClient.invalidateQueries({ queryKey: casesKey }),
         // Their log, and the conflict check after a new opponent.
         queryClient.invalidateQueries({ queryKey: clientsKey }),
+        queryClient.invalidateQueries({ queryKey: versionsKey }),
       ]),
   })
 }

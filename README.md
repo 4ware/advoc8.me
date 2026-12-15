@@ -131,7 +131,7 @@ Auth endpoints are limited per IP address in production.
 | -------------------- | ---------------------------------------------------------------- |
 | `/clients`           | Search and filter clients, quick conflict check                  |
 | `/clients/new`       | Add a client; checks for conflicts of interest first             |
-| `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `cases`, `tasks`, `rates`, `documents`, `conflicts`, `portal` or `privacy` |
+| `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `cases`, `tasks`, `rates`, `documents`, `conflicts`, `portal`, `versions` or `privacy` |
 | `/portal`            | What clients see themselves: shared entries, messages, their data |
 | `/portal/invitation` | Target of portal invitations; creates the client's account       |
 
@@ -155,7 +155,7 @@ Auth endpoints are limited per IP address in production.
 | ------------- | --------------------------------------------------------------------------- |
 | `/cases`      | Search by file number, title, client and parties; filter by status, legal area and person |
 | `/cases/new`  | Open a case; `?client=` preselects the client                               |
-| `/cases/[id]` | One case; `?tab=` is `overview`, `parties`, `tasks`, `documents`, `billing`, `notes` or `history` |
+| `/cases/[id]` | One case; `?tab=` is `overview`, `parties`, `tasks`, `documents`, `billing`, `notes`, `history` or `versions` |
 
 - A case belongs to one client for good. File numbers count up per Kanzlei and year
   (`12/26`) and are never used twice, even after a case was deleted with its client.
@@ -261,6 +261,21 @@ Files are in the private bucket `documents` of the Neon branch, so each branch n
 bucket and its own credential (`AWS_*` in `.env.example`). `scripts/copy-assets.mjs`
 copies the PDF and text recognition files to `public/vendor` on install and before a
 build; they are not committed.
+
+## Versions
+
+Every change to a client, case, document, deadline or task is saved as a version with time,
+action (created, updated, deleted), person and the values before and after. Each record
+shows its own versions; `/versions` lists all of the Kanzlei, also those of deleted
+documents.
+
+- Versions include contacts, opponents, parties, notes and communication. They start with
+  the first change after this feature was added; reading isn't a change.
+- File contents stay in the file versions of the document; a version names the file only.
+- All members of the Kanzlei see versions, clients never do.
+- Old values stay until the client is deleted, then all versions of the client and their
+  cases, documents and tasks are deleted as well. Only the access log proves the deletion.
+- The client's data export contains them without opponents and parties.
 
 ## Tests
 

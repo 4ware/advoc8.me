@@ -19,6 +19,7 @@ import type {
   GenerateVersionValues,
   ShareValues,
 } from "@/features/documents/types/document"
+import { versionsKey } from "@/features/versions/lib/query-key"
 import { api } from "@/lib/api"
 import { downloadFile } from "@/lib/download-file"
 
@@ -103,6 +104,7 @@ function useDocumentMutation<T, R>(mutationFn: (values: T) => Promise<R>) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: documentsKey }),
         queryClient.invalidateQueries({ queryKey: casesKey }),
+        queryClient.invalidateQueries({ queryKey: versionsKey }),
       ]),
   })
 }

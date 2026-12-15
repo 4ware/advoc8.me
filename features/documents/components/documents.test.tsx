@@ -79,6 +79,7 @@ function serve(answers: Record<string, unknown>) {
     const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost")
     const path = url.pathname.replace(/\/$/, "").replace("/api/", "")
     const method = init?.method ?? "GET"
+    if (path === "versions") return Response.json({ versions: [], hasMore: false })
     const body = typeof init?.body === "string" ? JSON.parse(init.body) : init?.body
     calls.push({ method, path, search: url.search, body })
     const answer = answers[`${method} ${path}`] ?? (method === "GET" ? answers[path] : undefined)
