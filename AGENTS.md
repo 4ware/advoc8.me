@@ -23,6 +23,8 @@ features/<feature-name>/
 
 Do not mix one feature's code into generic `components/`, `hooks/`, or `lib/` folders — those are reserved for truly shared, cross-feature code.
 
+do the same for chore and hotfix.
+
 # API routes: Elysia (project convention)
 
 All API routes use [Elysia](https://elysiajs.com). Never create per-endpoint Next.js `route.ts` files.
