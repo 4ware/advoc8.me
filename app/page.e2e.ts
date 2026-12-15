@@ -44,17 +44,25 @@ test("scrolling is instant with prefers-reduced-motion", async ({ page }) => {
   expect(behavior).toBe("auto")
 })
 
-test("theme switcher in the navbar toggles dark mode", async ({ page }) => {
+test("theme menu in the navbar offers light, dark and system", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" })
   await page.goto("/")
-  const isDark = () =>
-    page.evaluate(() => document.documentElement.classList.contains("dark"))
-  const initial = await isDark()
+  const html = page.locator("html")
+  const choose = async (name: string) => {
+    await page.getByRole("button", { name: "Farbschema wechseln" }).click()
+    await page.getByRole("menuitemradio", { name }).click()
+  }
+  await choose("Dunkel")
+  await expect(html).toHaveClass(/\bdark\b/)
+  await page.reload()
+  await expect(html).toHaveClass(/\bdark\b/)
+  await choose("Hell")
+  await expect(html).not.toHaveClass(/\bdark\b/)
 
-  await page.getByRole("button", { name: "Farbschema wechseln" }).click()
-  await expect.poll(isDark).toBe(!initial)
-
-  await page.getByRole("button", { name: "Farbschema wechseln" }).click()
-  await expect.poll(isDark).toBe(initial)
+  // Follows the device, also when it changes.
+  await choose("System")
+  await page.emulateMedia({ colorScheme: "dark" })
+  await expect(html).toHaveClass(/\bdark\b/)
 })
 
 test("header and hero lead to login and signup", async ({ page }) => {
