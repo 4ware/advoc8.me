@@ -12,5 +12,8 @@ export const createOpenApi = (enabled = process.env.NODE_ENV !== 'production') =
     documentation: {
       info: { title: 'advoc8.me API', version: '1.0.0' },
     },
-    mapJsonSchema: { zod: z.toJSONSchema },
+    mapJsonSchema: {
+      // Files have no JSON schema.
+      zod: (schema: z.ZodType) => z.toJSONSchema(schema, { unrepresentable: 'any' }),
+    },
   })

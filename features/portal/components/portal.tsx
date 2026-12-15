@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { getClientErrorMessage } from "@/features/clients/lib/client-error"
 import { channelLabels } from "@/features/clients/types/client"
+import { PortalDocuments } from "@/features/portal/components/portal-documents"
 import { PortalMessageForm } from "@/features/portal/components/portal-message-form"
 import { useExportOwnData, usePortal } from "@/features/portal/hooks/use-portal"
 import type { PortalClient } from "@/features/portal/types/portal"
@@ -88,6 +89,7 @@ function PortalSection({ client }: { client: PortalClient }) {
           <PanelEmpty>Noch keine Nachrichten.</PanelEmpty>
         )}
       </Panel>
+      <PortalDocuments client={client} />
       <PortalMessageForm clientId={client.clientId} />
       <OwnData client={client} />
     </div>

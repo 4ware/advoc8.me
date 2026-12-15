@@ -16,6 +16,7 @@ import type {
   PortalClient,
   PortalMessageValues,
 } from "@/features/portal/types/portal"
+import { listSharedDocuments, readSharedFile } from "@/features/documents/lib/document-service"
 import type { Database } from "@/lib/db"
 import {
   client,
@@ -187,10 +188,11 @@ const findVisibleCommunications = (db: Database, clientIds: string[]) =>
 export async function getPortal(db: Database, portalUser: PortalUser): Promise<PortalClient[]> {
   const rows = await findPortalClients(db, portalUser)
   if (!rows.length) return []
-  const communications = await findVisibleCommunications(
-    db,
-    rows.map((row) => row.client.id)
-  )
+  const clientIds = rows.map((row) => row.client.id)
+  const [communications, documents] = await Promise.all([
+    findVisibleCommunications(db, clientIds),
+    listSharedDocuments(db, clientIds),
+  ])
   return rows.map(({ client: row, organizationName, responsible }) => ({
     clientId: row.id,
     organizationName,
@@ -202,6 +204,9 @@ export async function getPortal(db: Database, portalUser: PortalUser): Promise<P
     address: [row.street, `${row.postalCode} ${row.city}`.trim(), row.country]
       .filter(Boolean)
       .join(", "),
+    documents: documents
+      .filter((entry) => entry.clientId === row.id)
+      .map(({ document }) => document),
     communications: communications
       .filter((entry) => entry.clientId === row.id)
       .map((entry) => ({
@@ -268,7 +273,8 @@ export async function notifyPortalUsers(
   { db, baseURL }: Pick<PortalContext, "db" | "baseURL">,
   staff: Staff,
   clientId: string,
-  messageId: string
+  messageId: string,
+  kind: "message" | "document" = "message"
 ) {
   const [recipients, [{ name }]] = await Promise.all([
     db
@@ -287,8 +293,23 @@ export async function notifyPortalUsers(
     messageId,
     recipients,
     sender: name,
+    kind,
     url: new URL("/portal", baseURL).toString(),
   })
+}
+
+/** A document the Kanzlei has shared with this client. */
+export async function readPortalDocument(
+  db: Database,
+  portalUser: PortalUser,
+  clientId: string,
+  documentId: string
+) {
+  const { client: target } = await findPortalClient(db, portalUser, clientId)
+  const file = await readSharedFile(db, target.id, documentId)
+  if (!file) throw new ClientError("NOT_FOUND")
+  await logAction(db, portalUser, target, "document-read-by-client")
+  return file
 }
 
 /** Everything the client can see, to keep. Internal notes need a request. */
@@ -307,6 +328,11 @@ export async function exportPortalClient(
       Kanzlei: organizationName,
       Mandantennummer: row.number,
       Stammdaten: describeClientData(toClientInput(row)),
+      Dokumente: (await listSharedDocuments(db, [row.id])).map(({ document }) => ({
+        Bezeichnung: document.title,
+        Datei: document.fileName,
+        "Freigegeben am": new Date(document.sharedAt).toISOString(),
+      })),
       Kommunikation: communications.map((entry) =>
         describeCommunication({ ...entry, occurredAt: entry.occurredAt.getTime() })
       ),

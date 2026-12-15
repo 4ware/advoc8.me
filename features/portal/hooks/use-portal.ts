@@ -5,8 +5,10 @@ import { authClient } from "@/features/auth/lib/auth-client"
 import { unwrapAuth } from "@/features/auth/lib/auth-error"
 import type { JoinValues } from "@/features/auth/types/auth"
 import { unwrapClient } from "@/features/clients/lib/client-error"
+import type { SharedDocument } from "@/features/documents/types/document"
 import type { PortalAcceptValues, PortalMessageValues } from "@/features/portal/types/portal"
 import { api } from "@/lib/api"
+import { downloadFile } from "@/lib/download-file"
 import { downloadJson } from "@/lib/download-json"
 
 const portalKey = ["portal"]
@@ -27,6 +29,17 @@ export function useSendMessage(clientId: string) {
     mutationFn: (values: PortalMessageValues) =>
       unwrapClient(portal({ clientId }).messages.post(values)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: portalKey }),
+  })
+}
+
+export function useDownloadSharedDocument(clientId: string) {
+  return useMutation({
+    mutationFn: async ({ id, fileName, fileType }: SharedDocument) =>
+      downloadFile(
+        fileName,
+        await unwrapClient(portal({ clientId }).documents({ documentId: id }).file.get()),
+        fileType
+      ),
   })
 }
 

@@ -1,7 +1,4 @@
-export type DashboardSection =
-  | "overview"
-  | "cases"
-  | "documents"
+export type DashboardSection = "overview" | "cases"
 
 export type Workspace = {
   id: string

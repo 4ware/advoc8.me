@@ -1,4 +1,4 @@
-import { FileTextIcon, FolderClosedIcon } from "lucide-react"
+import { FolderClosedIcon } from "lucide-react"
 import { DashboardPanel } from "@/features/dashboard/components/dashboard-panel"
 import { DashboardStats } from "@/features/dashboard/components/dashboard-stats"
 import { TodayPanel } from "@/features/dashboard/components/today-panel"
@@ -55,13 +55,6 @@ export function Dashboard({
           />
         ) : null}
         {isOverview && workspace ? <TodayPanel /> : null}
-        {section === "documents" ? (
-          <DashboardPanel
-            icon={FileTextIcon}
-            title="Dokumente"
-            empty="Noch keine Dokumente."
-          />
-        ) : null}
       </div>
     </WorkspaceShell>
   )

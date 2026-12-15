@@ -6,6 +6,7 @@ import { TabLinks } from "@/components/tab-links"
 import { TextLink } from "@/components/text-link"
 import { ClientConflicts } from "@/features/clients/components/client-conflicts"
 import { ClientContacts } from "@/features/clients/components/client-contacts"
+import { ClientDocuments } from "@/features/clients/components/client-documents"
 import { ClientHistory } from "@/features/clients/components/client-history"
 import { ClientMasterData } from "@/features/clients/components/client-master-data"
 import { ClientPortal } from "@/features/clients/components/client-portal"
@@ -25,6 +26,7 @@ const tabContents = {
   contacts: ClientContacts,
   history: ClientHistory,
   tasks: ClientTasks,
+  documents: ClientDocuments,
   conflicts: ClientConflicts,
   portal: ClientPortal,
   privacy: ClientPrivacy,

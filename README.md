@@ -131,7 +131,7 @@ Auth endpoints are limited per IP address in production.
 | -------------------- | ---------------------------------------------------------------- |
 | `/clients`           | Search and filter clients, quick conflict check                  |
 | `/clients/new`       | Add a client; checks for conflicts of interest first             |
-| `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `tasks`, `conflicts`, `portal` or `privacy` |
+| `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `tasks`, `documents`, `conflicts`, `portal` or `privacy` |
 | `/portal`            | What clients see themselves: shared entries, messages, their data |
 | `/portal/invitation` | Target of portal invitations; creates the client's account       |
 
@@ -181,6 +181,35 @@ reminded on the reminder date, on the due date and once it is overdue. Owners an
 are included for deadlines due today, for everything overdue and for items nobody is
 responsible for. Overdue deadlines are sent again every day. Running it more often sends
 nothing twice; failed emails are tried again on the next run.
+
+## Documents
+
+| Page                        | Purpose                                                          |
+| --------------------------- | ---------------------------------------------------------------- |
+| `/documents`                | All documents; search by title, client and content               |
+| `/documents/new`            | Write a document; `?client=` and `?template=` preselect          |
+| `/documents/[id]`           | Preview, versions, sharing and details of one document           |
+| `/documents/templates`      | Templates; `/new` adds one, `/[id]` changes it                   |
+
+- Accepted are PDF, Word (docx), Excel (xlsx), ODT, JPG, PNG and TXT up to 25 MB. The
+  server checks the content, not the file name. PDF, images and text have a preview.
+- Uploads use [Uppy](https://uppy.io) with a progress bar (`lib/uploader.ts` and
+  `components/file-uploader.tsx` in `features/documents`). Files go to our own API.
+- Every upload and every edit adds a version. Restoring an old one adds it again on
+  top, so nothing is overwritten.
+- Templates are text with placeholders such as `{{mandant.name}}`, which are filled
+  with the client's data. The result is saved as Word or PDF.
+- Text is read in the user's browser, scans included (Tesseract, German). No document
+  leaves for another service. If the window is closed too early, the list says which
+  documents can't be searched yet and offers to read them.
+- The search covers the current version of each document.
+- Sharing shows the client one chosen version in the portal. Newer versions stay
+  internal until they are shared too.
+
+Files are in the private bucket `documents` of the Neon branch, so each branch needs the
+bucket and its own credential (`AWS_*` in `.env.example`). `scripts/copy-assets.mjs`
+copies the PDF and text recognition files to `public/vendor` on install and before a
+build; they are not committed.
 
 ## Tests
 

@@ -23,24 +23,27 @@ export function sendPortalInvitation({
   })
 }
 
-/** Tells everyone about a new message. A failed email never fails the message. */
+/** Tells everyone about a new message or document. A failed email never fails the message. */
 export async function sendMessageNotices({
   messageId,
   recipients,
   sender,
+  kind = "message",
   url,
 }: {
   messageId: string
   recipients: Array<{ userId: string; email: string }>
   sender: string
+  kind?: "message" | "document"
   url: string
 }) {
+  const label = kind === "document" ? "Neues Dokument" : "Neue Nachricht"
   const results = await Promise.allSettled(
     recipients.map(({ userId, email }) =>
       sendEmail({
         to: email,
-        subject: singleLine(`Neue Nachricht von ${sender}`),
-        template: <PortalMessageEmail sender={sender} url={url} />,
+        subject: singleLine(`${label} von ${sender}`),
+        template: <PortalMessageEmail sender={sender} kind={kind} url={url} />,
         idempotencyKey: `portal-message/${messageId}/${userId}`,
         category: "portal-message",
       })

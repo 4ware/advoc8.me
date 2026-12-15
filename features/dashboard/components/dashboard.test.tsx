@@ -40,7 +40,6 @@ describe("Dashboard", () => {
 
   test.each([
     ["cases", "Akten", "Noch keine Akten."],
-    ["documents", "Dokumente", "Noch keine Dokumente."],
   ] as const)("shows the section %s", (section, label, content) => {
     const { getByRole, getByText, queryByText } = renderDashboard(section)
     expect(getByRole("heading", { level: 1 })).toHaveTextContent(`${label}.`)
@@ -80,6 +79,7 @@ describe("Dashboard", () => {
     ["Mandanten", "/clients"],
     ["Fristen und Aufgaben", "/tasks"],
     ["Kalender", "/calendar"],
+    ["Dokumente", "/documents"],
   ])("links to %s", (name, href) => {
     expect(renderDashboard().getByRole("link", { name })).toHaveAttribute("href", href)
   })

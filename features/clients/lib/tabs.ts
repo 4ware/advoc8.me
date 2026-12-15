@@ -3,6 +3,7 @@ export const clientTabs = [
   { id: "contacts", label: "Kontakte" },
   { id: "history", label: "Kommunikation" },
   { id: "tasks", label: "Fristen" },
+  { id: "documents", label: "Dokumente" },
   { id: "conflicts", label: "Konfliktprüfung" },
   { id: "portal", label: "Portal" },
   { id: "privacy", label: "Datenschutz" },

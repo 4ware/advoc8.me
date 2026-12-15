@@ -35,6 +35,7 @@ const portalClient: PortalClient = {
   email: "anna@advoc8.test",
   phone: "",
   address: "Berlin",
+  documents: [],
   communications: [
     {
       id: "e1",
@@ -66,6 +67,32 @@ describe("Portal", () => {
       { path: "/api/portal/c1/messages", body: { subject: "Danke", content: "Ich komme." } },
     ])
     expect(view.getByLabelText("Betreff")).toHaveValue("")
+  })
+
+  test("offers shared documents for download", async () => {
+    serve([
+      {
+        ...portalClient,
+        documents: [
+          {
+            id: "d1",
+            title: "Vollmacht",
+            fileName: "Vollmacht.pdf",
+            fileType: "application/pdf",
+            size: 2048,
+            sharedAt: Date.UTC(2026, 11, 14),
+          },
+        ],
+      },
+    ])
+    const view = renderWithProviders(<Portal />)
+    const button = await view.findByRole("button", { name: "Vollmacht herunterladen" })
+    expect(view.getByText(/PDF, 2 KB/)).toBeInTheDocument()
+    fetchSpy!.mockImplementation((async () =>
+      Response.json({ code: "NOT_FOUND" }, { status: 404 })) as never)
+    await userEvent.setup().click(button)
+    expect(await view.findByRole("alert")).toBeInTheDocument()
+    expect(String(fetchSpy!.mock.calls.at(-1)![0])).toEndWith("/api/portal/c1/documents/d1/file")
   })
 
   test("says when there is no access", async () => {

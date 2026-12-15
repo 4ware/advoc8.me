@@ -4,7 +4,7 @@ import { revalidateLogic } from "@tanstack/react-form"
 import { FormMessage } from "@/components/form/form-message"
 import { Panel } from "@/components/panel"
 import { useColleagues } from "@/features/clients/hooks/use-clients"
-import { ClientPicker } from "@/features/tasks/components/client-picker"
+import { ClientPicker } from "@/features/clients/components/client-picker"
 import {
   CalculationResult,
   DeadlineCalculator,
