@@ -109,6 +109,18 @@ Always add unit and integration tests for everything you build, plus Playwright 
 - A search result must say when documents are not searchable yet (`unread`) or the list is cut off.
 - Storage tests use `storedFiles` from `@/tests/storage`; E2E tests remove their files with `deleteFiles()` before `deleteAccount()`.
 
+# Time tracking and billing (project convention)
+
+- Change times only through `features/billing/lib/time-service.ts`, invoices and payments only through `invoice-service.ts`. Every change locks with `openCase()` and calls `logBilling()`.
+- Money is whole cents (`lib/money.ts`), rates are hundredths (130 is 1,3), durations are minutes (`lib/format-duration.ts`).
+- Hourly rates come from `findRate()` in `rate-service.ts` (case, then client by position, then Kanzlei) and are copied to the time entry. Never take them from the terms directly.
+- All sums come from `calculateInvoice()`, used by the server and the preview. Issuing takes the total the user has seen and fails if it has changed.
+- Issued invoices, their snapshot and their PDF never change; cancel them instead. Payments are reversed, never deleted.
+- Invoice numbers come from `invoice_counter`, in the same transaction that saves the invoice, so there are no gaps.
+- Change `fee-schedule.ts` only from the text of the law, together with the official table in `calculate.test.ts`.
+- In subqueries, name columns with their table (`qualified()`): without a join, Drizzle leaves it out.
+- PDF footers with page numbers are placed with `top`; with `bottom` they vanish. Check PDFs with `readPdf()` from `@/tests/pdf`.
+
 # Email: Resend (project convention)
 
 All email goes through [Resend](https://resend.com). Never add another provider or SMTP, and never call the Resend SDK directly.

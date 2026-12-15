@@ -3,6 +3,7 @@ export const caseTabs = [
   { id: "parties", label: "Beteiligte" },
   { id: "tasks", label: "Fristen und Wiedervorlagen" },
   { id: "documents", label: "Dokumente" },
+  { id: "billing", label: "Zeiten und Abrechnung" },
   { id: "notes", label: "Notizen" },
   { id: "history", label: "Verlauf" },
 ] as const

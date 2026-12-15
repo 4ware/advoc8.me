@@ -1,9 +1,11 @@
 import { Elysia } from 'elysia'
 import { z } from 'zod'
 import { authApi } from '@/features/auth/api'
+import { billingApi } from '@/features/billing/api'
 import { caseApi } from '@/features/cases/api'
 import { clientApi } from '@/features/clients/api'
 import { documentApi, templateApi } from '@/features/documents/api'
+import { organizationApi } from '@/features/organization/api'
 import { portalApi } from '@/features/portal/api'
 import { reminderApi, taskApi } from '@/features/tasks/api'
 import { teamApi } from '@/features/team/api'
@@ -47,6 +49,8 @@ const app = new Elysia({ prefix: '/api' })
   .use(templateApi)
   .use(taskApi)
   .use(reminderApi)
+  .use(billingApi)
+  .use(organizationApi)
   .get(
     '/health',
     (): HealthResponse => ({

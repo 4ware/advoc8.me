@@ -13,6 +13,7 @@ export const clientHttpStatus = {
   RETENTION_PERIOD: 409,
   OPEN_DEADLINES: 409,
   OPEN_CASES: 409,
+  RETAINED_INVOICES: 409,
   ALREADY_INVITED: 409,
   NO_PORTAL_ACCESS: 409,
   FAILED: 500,
@@ -41,6 +42,8 @@ const messages: Record<ClientErrorCode, string> = {
     "Für diesen Mandanten sind noch Fristen offen. Bitte erledigen oder streichen Sie sie zuerst.",
   OPEN_CASES:
     "Dieser Mandant hat noch laufende oder ruhende Akten. Bitte schließen Sie sie zuerst ab.",
+  RETAINED_INVOICES:
+    "Für diesen Mandanten gibt es Rechnungen, die noch aufbewahrt werden müssen (§ 14b UStG).",
   ALREADY_INVITED: "Diese Adresse ist bereits eingeladen.",
   NO_PORTAL_ACCESS: "Dieser Mandant nutzt das Portal noch nicht.",
   PROTECTED_ENTRY: "Dieser Eintrag kann nicht gelöscht werden.",

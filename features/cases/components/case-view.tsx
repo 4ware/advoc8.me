@@ -4,6 +4,7 @@ import { FormMessage } from "@/components/form/form-message"
 import { PageHeading } from "@/components/page-heading"
 import { TabLinks } from "@/components/tab-links"
 import { TextLink } from "@/components/text-link"
+import { CaseBilling } from "@/features/billing/components/case-billing"
 import { CaseDocuments } from "@/features/cases/components/case-documents"
 import { CaseHistory } from "@/features/cases/components/case-history"
 import { CaseNotes } from "@/features/cases/components/case-notes"
@@ -24,6 +25,7 @@ const tabContents = {
   parties: CaseParties,
   tasks: CaseTasks,
   documents: CaseDocuments,
+  billing: CaseBilling,
   notes: CaseNotes,
   history: CaseHistory,
 }

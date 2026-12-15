@@ -1,3 +1,4 @@
+import { describeBilling } from "@/features/billing/lib/describe-billing"
 import { describeCases } from "@/features/cases/lib/case-service"
 import { logAction, type Staff } from "@/features/clients/lib/client-access"
 import { getClient } from "@/features/clients/lib/client-service"
@@ -101,6 +102,7 @@ export async function exportClient(
         Notizen: task.notes,
       })),
       Akten: await describeCases(db, clientId),
+      Abrechnung: await describeBilling(db, clientId),
       Dokumente: await describeDocuments(db, clientId),
       Portalzugänge: detail.portalAccess.map(({ email, acceptedAt }) => ({
         "E-Mail": email,

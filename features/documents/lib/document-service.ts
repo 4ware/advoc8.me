@@ -33,7 +33,7 @@ import {
 } from "@/features/documents/types/document"
 import { notifyPortalUsers } from "@/features/portal/lib/portal-service"
 import type { Database } from "@/lib/db"
-import { client, document, documentVersion, legalCase, organization } from "@/lib/db/schema"
+import { client, document, documentVersion, invoice, legalCase, organization } from "@/lib/db/schema"
 import { getStorage } from "@/lib/storage"
 
 const isCurrent = and(
@@ -248,6 +248,15 @@ async function lockDocument(tx: Transaction, staff: Staff, documentId: string) {
   return row
 }
 
+/** Issued invoices have to stay as they are, where they are. */
+async function refuseInvoice(tx: Transaction, documentId: string) {
+  const [row] = await tx
+    .select({ id: invoice.id })
+    .from(invoice)
+    .where(eq(invoice.documentId, documentId))
+  if (row) throw new DocumentError("IS_INVOICE")
+}
+
 type Place = { clientId: string | null; caseId: string | null }
 
 async function checkPlace(tx: Transaction, staff: Staff, { clientId, caseId }: Place) {
@@ -328,11 +337,13 @@ async function writeVersion(
   }
 }
 
-function createDocument(
+export function createDocument(
   db: Database,
   staff: Staff,
   { title, category, ...input }: DocumentInput,
-  { data, ...version }: NewVersion
+  { data, ...version }: NewVersion,
+  /** Runs in the same transaction; if it throws, nothing is saved. */
+  afterSave?: (tx: Transaction, documentId: string) => Promise<void>
 ) {
   const place = { clientId: input.clientId || null, caseId: input.caseId || null }
   return withStoredFile(db, staff.organizationId, data, (fileKey) =>
@@ -352,6 +363,7 @@ function createDocument(
         .values({ ...version, documentId: created.id, number: 1, fileKey, createdBy: staff.name })
       await keepFile(tx, fileKey)
       await logDocument(tx, staff, { ...place, title }, "document-added")
+      await afterSave?.(tx, created.id)
       return { id: created.id, version: 1, fileType: version.fileType }
     })
   )
@@ -366,6 +378,7 @@ function addVersion(
   return withStoredFile(db, staff.organizationId, data, (fileKey) =>
     db.transaction(async (tx) => {
       const current = await lockDocument(tx, staff, documentId)
+      await refuseInvoice(tx, documentId)
       const number = current.currentVersion + 1
       await tx
         .insert(documentVersion)
@@ -506,7 +519,10 @@ async function changeDocument(
 ) {
   const isMoved = current.clientId !== next.clientId
   const isOtherCase = current.caseId !== next.caseId
-  if (isMoved || isOtherCase) await checkPlace(tx, staff, next)
+  if (isMoved || isOtherCase) {
+    await refuseInvoice(tx, current.id)
+    await checkPlace(tx, staff, next)
+  }
   await tx
     .update(document)
     .set({
@@ -580,6 +596,7 @@ export async function deleteDocument(db: Database, staff: Staff, documentId: str
   if (!staff.canManage) throw new DocumentError("FORBIDDEN")
   await db.transaction(async (tx) => {
     const current = await lockDocument(tx, staff, documentId)
+    await refuseInvoice(tx, documentId)
     await discardFiles(tx, { documentId })
     await tx.delete(document).where(eq(document.id, documentId))
     await logDocument(tx, staff, current, "document-deleted")
