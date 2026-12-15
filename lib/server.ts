@@ -1,4 +1,5 @@
 import { Elysia } from 'elysia'
+import { z } from 'zod'
 
 /**
  * Central API server.
@@ -7,10 +8,35 @@ import { Elysia } from 'elysia'
  * `features/<feature-name>/api/index.ts` and is mounted here with `.use()`.
  * This instance is served through the catch-all handler in
  * `app/api/[[...slugs]]/route.ts`.
+ *
+ * # Types & validation: zod (project convention)
+ *
+ * - Define schemas in `features/<feature-name>/types/` (or `lib/` for ones
+ *   shared across features) and derive static types with
+ *   `z.infer<typeof Schema>` — never hand-write duplicate interfaces.
+ * - Pass schemas directly to Elysia routes (`body`, `query`, `params`,
+ *   `response`): Elysia supports Standard Schema, so runtime validation and
+ *   Eden type inference for the frontend both work out of the box.
  */
+
+/** Response shape of `GET /api/health`. */
+export const healthResponseSchema = z.object({
+  status: z.literal('ok'),
+  uptime: z.number(),
+})
+
+export type HealthResponse = z.infer<typeof healthResponseSchema>
+
 const app = new Elysia({ prefix: '/api' })
   // Feature plugins go here, e.g. `.use(postsApi)`.
-  .get('/health', () => ({ status: 'ok' }))
+  .get(
+    '/health',
+    (): HealthResponse => ({
+      status: 'ok',
+      uptime: process.uptime(),
+    }),
+    { response: healthResponseSchema },
+  )
 
 export type App = typeof app
 
