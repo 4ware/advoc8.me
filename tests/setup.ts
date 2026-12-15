@@ -2,7 +2,9 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator"
 import { expect } from "bun:test"
 import * as matchers from "@testing-library/jest-dom/matchers"
 import { setEmailTransportForTesting } from "@/lib/email/transport"
+import { setStorageForTesting } from "@/lib/storage"
 import { captureTransport } from "@/tests/email"
+import { memoryStorage } from "@/tests/storage"
 
 /**
  * Global test setup for DOM tests.
@@ -44,3 +46,9 @@ expect.extend(matchers as unknown as Parameters<typeof expect.extend>[0])
 delete process.env.RESEND_API_KEY
 delete process.env.EMAIL_FROM
 setEmailTransportForTesting(captureTransport)
+
+// Nor do they touch real files; look at `storedFiles` from `@/tests/storage`.
+delete process.env.AWS_ENDPOINT_URL_S3
+delete process.env.AWS_ACCESS_KEY_ID
+delete process.env.AWS_SECRET_ACCESS_KEY
+setStorageForTesting(memoryStorage)

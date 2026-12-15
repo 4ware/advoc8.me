@@ -11,6 +11,7 @@ import {
   type ClientInput,
   type DataExport,
 } from "@/features/clients/types/client"
+import { describeDocuments } from "@/features/documents/lib/document-service"
 import { listTasks } from "@/features/tasks/lib/task-service"
 import { taskKindLabels, taskStatusLabels } from "@/features/tasks/types/task"
 import type { Database } from "@/lib/db"
@@ -98,6 +99,7 @@ export async function exportClient(
         Status: taskStatusLabels[task.status],
         Notizen: task.notes,
       })),
+      Dokumente: await describeDocuments(db, clientId),
       Portalzugänge: detail.portalAccess.map(({ email, acceptedAt }) => ({
         "E-Mail": email,
         "Aktiviert am": acceptedAt ? new Date(acceptedAt).toISOString() : null,

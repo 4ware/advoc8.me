@@ -28,6 +28,7 @@ import {
   type StatusInput,
 } from "@/features/clients/types/client"
 import { deleteUnusedAccounts } from "@/features/portal/lib/portal-access"
+import { discardFiles, emptyTrash } from "@/features/documents/lib/document-files"
 import type { Database } from "@/lib/db"
 import {
   client,
@@ -350,9 +351,9 @@ export function changeStatus(
 }
 
 /** Deletes everything about the client for good, except the anonymous log. */
-export function deleteClient(db: Database, staff: Staff, clientId: string) {
+export async function deleteClient(db: Database, staff: Staff, clientId: string) {
   if (!staff.canManage) throw new ClientError("FORBIDDEN")
-  return db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     const current = await lockClient(tx, staff, clientId)
     if (!isDeletable(current)) throw new ClientError("RETENTION_PERIOD")
     const [openDeadline] = await tx
@@ -369,6 +370,7 @@ export function deleteClient(db: Database, staff: Staff, clientId: string) {
       .where(eq(clientPortalAccess.clientId, current.id))
     const userIds = access.flatMap(({ userId }) => userId ?? [])
 
+    await discardFiles(tx, { clientId: current.id })
     await logAction(tx, staff, current, "deleted")
     await tx.delete(client).where(eq(client.id, current.id))
     await forgetInConflictChecks(tx, current.id)
@@ -383,6 +385,7 @@ export function deleteClient(db: Database, staff: Staff, clientId: string) {
     }
     await deleteUnusedAccounts(tx, userIds)
   })
+  await emptyTrash(db)
 }
 
 export async function getActivity(

@@ -2,6 +2,7 @@ import { Elysia } from 'elysia'
 import { z } from 'zod'
 import { authApi } from '@/features/auth/api'
 import { clientApi } from '@/features/clients/api'
+import { documentApi, templateApi } from '@/features/documents/api'
 import { portalApi } from '@/features/portal/api'
 import { reminderApi, taskApi } from '@/features/tasks/api'
 import { teamApi } from '@/features/team/api'
@@ -40,6 +41,8 @@ const app = new Elysia({ prefix: '/api' })
   .use(teamApi)
   .use(clientApi)
   .use(portalApi)
+  .use(documentApi)
+  .use(templateApi)
   .use(taskApi)
   .use(reminderApi)
   .get(

@@ -431,12 +431,3 @@ export function reopenTask(db: Database, staff: Staff, taskId: string) {
     await logTask(tx, current.id, staff.name, "reopened")
   })
 }
-
-/** Name of a client of the Kanzlei, for a form that starts with one. */
-export async function findClientName(db: Database, organizationId: string, clientId: string) {
-  const [row] = await db
-    .select({ name: client.name })
-    .from(client)
-    .where(and(eq(client.id, clientId), eq(client.organizationId, organizationId)))
-  return row?.name ?? null
-}

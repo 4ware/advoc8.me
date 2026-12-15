@@ -8,11 +8,13 @@ import {
   type ClientApiDeps,
 } from "@/features/clients/api"
 import { ClientError, clientHttpStatus } from "@/features/clients/lib/client-error"
+import { fileContentSchema } from "@/features/documents/types/document"
 import { dataExportSchema } from "@/features/clients/types/client"
 import {
   acceptPortalInvitation,
   exportPortalClient,
   getPortal,
+  readPortalDocument,
   sendPortalMessage,
 } from "@/features/portal/lib/portal-service"
 import {
@@ -62,6 +64,19 @@ export const createPortalApi = (resolveDeps: () => ClientApiDeps) =>
         body: portalMessageSchema,
         response: { ...clientErrors, 200: okSchema },
         detail: detail("Send the Kanzlei a message"),
+      }
+    )
+    .get(
+      "/:clientId/documents/:documentId/file",
+      async ({ context, portalUser, params, set }) => {
+        set.headers["cache-control"] = "no-store"
+        set.headers["content-type"] = "application/octet-stream"
+        return readPortalDocument(context.db, portalUser, params.clientId, params.documentId)
+      },
+      {
+        params: clientParams.extend({ documentId: z.string() }),
+        response: { ...clientErrors, 200: fileContentSchema },
+        detail: detail("Download a shared document"),
       }
     )
     .post(

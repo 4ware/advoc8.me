@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { channels, directions } from "@/features/clients/types/client"
+import { sharedDocumentSchema } from "@/features/documents/types/document"
 
 export const portalMessageSchema = z.object({
   subject: z
@@ -31,6 +32,7 @@ export const portalClientSchema = z.object({
   email: z.string(),
   phone: z.string(),
   address: z.string(),
+  documents: z.array(sharedDocumentSchema),
   communications: z.array(
     z.object({
       id: z.string(),

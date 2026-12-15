@@ -89,6 +89,17 @@ Always add unit and integration tests for everything you build, plus Playwright 
 - A list or number about deadlines must show when loading failed or the list is cut off, never an all-clear.
 - `sendReminders()` must stay safe to run repeatedly: claim a `task_notice` row before sending, release it on failure.
 
+# Documents (project convention)
+
+- Change documents only through `features/documents/lib/document-service.ts`. It checks the Kanzlei, writes the client's log and keeps files and rows in step.
+- Files go through `getStorage()` from `lib/storage`, never to the browser by a storage URL. Store with `withStoredFile()`, delete with `discardFiles()` in the transaction and `emptyTrash()` after it.
+- Upload files with `useUploader()` and `<FileUploader>` (Uppy). This is an exception to Eden, because `fetch` reports no upload progress. Keep automatic retries off: a lost answer would save the file twice.
+- Versions are never changed or deleted one by one; add a new one instead.
+- Clients see only `sharedVersion`, never the current version by default.
+- Document contents stay in house: text recognition and preview run in the browser with the files in `public/vendor`. Never send them to another service without asking.
+- A search result must say when documents are not searchable yet (`unread`) or the list is cut off.
+- Storage tests use `storedFiles` from `@/tests/storage`; E2E tests remove their files with `deleteFiles()` before `deleteAccount()`.
+
 # Email: Resend (project convention)
 
 All email goes through [Resend](https://resend.com). Never add another provider or SMTP, and never call the Resend SDK directly.

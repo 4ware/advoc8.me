@@ -3,7 +3,7 @@ import { z } from "zod"
 import { WorkspaceShell } from "@/features/dashboard/components/workspace-shell"
 import { requireWorkspace } from "@/features/dashboard/lib/require-workspace"
 import { NewTask } from "@/features/tasks/components/new-task"
-import { findClientName } from "@/features/tasks/lib/task-service"
+import { findClientName } from "@/features/clients/lib/client-access"
 import { getDb } from "@/lib/db"
 
 export const metadata: Metadata = { title: "Eintrag anlegen — advoc8.me" }

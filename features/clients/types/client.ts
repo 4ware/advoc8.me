@@ -319,6 +319,12 @@ export const auditActions = [
   "portal-revoked",
   "exported",
   "exported-by-client",
+  "document-added",
+  "document-changed",
+  "document-shared",
+  "document-unshared",
+  "document-deleted",
+  "document-read-by-client",
   "deleted",
 ] as const
 export type AuditAction = (typeof auditActions)[number]
@@ -338,6 +344,12 @@ export const auditActionLabels: Record<AuditAction, string> = {
   "portal-revoked": "Portalzugang entzogen",
   exported: "Datenauskunft erstellt",
   "exported-by-client": "Daten über das Portal heruntergeladen",
+  "document-added": "Dokument hinzugefügt",
+  "document-changed": "Dokument geändert",
+  "document-shared": "Dokument freigegeben",
+  "document-unshared": "Freigabe eines Dokuments beendet",
+  "document-deleted": "Dokument entfernt",
+  "document-read-by-client": "Dokument über das Portal geöffnet",
   deleted: "Mandant gelöscht",
 }
 

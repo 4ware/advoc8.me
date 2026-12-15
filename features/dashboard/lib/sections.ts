@@ -27,12 +27,6 @@ export const dashboardSections: Array<{
     href: "/dashboard?section=cases",
     icon: FolderClosedIcon,
   },
-  {
-    id: "documents",
-    label: "Dokumente",
-    href: "/dashboard?section=documents",
-    icon: FileTextIcon,
-  },
 ]
 
 /** The sidebar: the dashboard's sections and the pages of their own. */
@@ -42,6 +36,7 @@ export const workspaceNavigation = dashboardSections.flatMap((section) =>
         section,
         { id: "clients", label: "Mandanten", href: "/clients", icon: UsersIcon },
         { id: "tasks", label: "Fristen und Aufgaben", href: "/tasks", icon: ListChecksIcon },
+        { id: "documents", label: "Dokumente", href: "/documents", icon: FileTextIcon },
         { id: "calendar", label: "Kalender", href: "/calendar", icon: CalendarDaysIcon },
       ]
     : [section]
