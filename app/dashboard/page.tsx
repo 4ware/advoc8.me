@@ -4,10 +4,13 @@ import { getSession } from "@/features/auth/lib/session"
 import { Dashboard } from "@/features/dashboard/components/dashboard"
 import { getWorkspace } from "@/features/dashboard/lib/get-workspace"
 import { getGreeting } from "@/features/dashboard/lib/greeting"
+import { getDashboardSection } from "@/features/dashboard/lib/sections"
 
 export const metadata: Metadata = { title: "Übersicht — advoc8.me" }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: PageProps<"/dashboard">) {
   const session = await getSession()
   if (!session) redirect("/login")
   const workspace = await getWorkspace(
@@ -15,6 +18,11 @@ export default async function DashboardPage() {
     session.session.activeOrganizationId
   )
   return (
-    <Dashboard user={{ name: session.user.name, email: session.user.email }} workspace={workspace} {...getGreeting(new Date())} />
+    <Dashboard
+      user={{ name: session.user.name, email: session.user.email }}
+      workspace={workspace}
+      section={getDashboardSection((await searchParams).section).id}
+      {...getGreeting(new Date())}
+    />
   )
 }

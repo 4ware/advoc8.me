@@ -11,7 +11,7 @@ type ControlProps = {
   "aria-invalid": boolean
   "aria-describedby": string | undefined
   onBlur: () => void
-  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void
+  onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void
 }
 
 /** Label and error message around an input bound to the current form field. */

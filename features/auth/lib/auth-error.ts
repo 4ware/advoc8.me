@@ -4,6 +4,8 @@ const messages: Record<string, string> = {
     "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse. Wir haben Ihnen einen neuen Link geschickt.",
   INVALID_TOKEN: "Dieser Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen an.",
   INVALID_PASSWORD: "Das aktuelle Passwort ist falsch.",
+  INVITATION_NOT_FOUND: "Diese Einladung ist ungültig oder abgelaufen.",
+  ALREADY_IN_ORGANIZATION: "Sie gehören bereits zu einer Kanzlei.",
   INVALID_USER_NAME: "Bitte geben Sie Ihren Namen ein.",
   INVALID_ORGANIZATION_NAME: "Bitte geben Sie den Kanzleinamen ein.",
 }

@@ -12,7 +12,9 @@ describe('OpenAPI', () => {
     const document = await response.json()
 
     expect(document.info.title).toBe('advoc8.me API')
-    expect(Object.keys(document.paths)).toEqual(['/api/health'])
+    expect(Object.keys(document.paths)).toContain('/api/team/invitations')
+    // Better Auth's catch-all stays hidden.
+    expect(Object.keys(document.paths).join()).not.toContain('/api/auth')
     const { get: health } = document.paths['/api/health']
     expect(health.summary).toBe('Health check')
     expect(

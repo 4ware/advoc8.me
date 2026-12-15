@@ -102,6 +102,8 @@ and commit the new file in `drizzle/`.
 | `/reset-password`  | Target of reset links; sets the new password               |
 | `/dashboard`       | Default page when logged in; `/`, `/login`, `/signup` redirect here |
 | `/profile`         | Edit name, email address and password; opened from the menu at the top right |
+| `/team`            | Members and invitations; for owners and admins only        |
+| `/invitation`      | Target of invitation links; creates the account and joins the Kanzlei |
 
 - Signup creates the user, the Kanzlei (organization) and an `owner` membership in
   one transaction: either all of them exist or none.
@@ -111,6 +113,11 @@ and commit the new file in `drizzle/`.
   the second to the new one. Changing the password logs out all other devices.
 - Signup, password reset and email changes never reveal whether an email address is
   registered.
+- Owners and admins invite people by email. Each member is a lawyer, employee or
+  trainee (Anwalt, Mitarbeiter, Referendar). Invitations are valid for seven days,
+  and everyone belongs to one Kanzlei only.
+- Removing someone from the team ends their access at once. Their account remains, so
+  they can be invited again.
 - In server components, get the session with `getSession()` from
   `features/auth/lib/session.ts` and check it in every protected page.
 - After changing plugins in `features/auth/lib/auth.ts`, run

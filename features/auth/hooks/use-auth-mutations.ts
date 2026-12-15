@@ -5,6 +5,7 @@ import { authClient } from "@/features/auth/lib/auth-client"
 import { unwrapAuth } from "@/features/auth/lib/auth-error"
 import type {
   EmailOnlyValues,
+  JoinValues,
   LoginValues,
   SignupValues,
 } from "@/features/auth/types/auth"
@@ -29,6 +30,30 @@ export function useSignup() {
       const body = { organizationName, name, email, password, callbackURL: VERIFIED_URL }
       return unwrapAuth(authClient.signUp.email(body))
     },
+  })
+}
+
+/** Signs up through an invitation; the link already proved the address. */
+export function useJoin() {
+  return useMutation({
+    mutationFn: async ({
+      email,
+      name,
+      password,
+      invitationId,
+      invitationToken,
+    }: JoinValues & { email: string; invitationId: string; invitationToken: string }) => {
+      const body = { email, name, password, invitationId, invitationToken }
+      await unwrapAuth(authClient.signUp.email(body))
+      await unwrapAuth(authClient.signIn.email({ email, password }))
+    },
+  })
+}
+
+export function useAcceptInvitation() {
+  return useMutation({
+    mutationFn: (invitationId: string) =>
+      unwrapAuth(authClient.organization.acceptInvitation({ invitationId })),
   })
 }
 
