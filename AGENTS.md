@@ -10,10 +10,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Git branches (project convention)
 
-Always create a new git branch before starting any work — every feature, chore, or hotfix gets its own branch. Never commit directly to `master`.
+Always create a new git branch before starting any work — every feature, chore, or hotfix gets its own branch. Never commit directly to `main`.
 
 - Branch naming: `feature/<slug>`, `chore/<slug>`, `hotfix/<slug>` (e.g. `feature/user-auth`).
-- Branch off the latest `master`.
+- Branch off the latest `main`.
 
 # Feature folder structure (project convention)
 
