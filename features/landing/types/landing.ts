@@ -30,3 +30,14 @@ export type LandingFaq = {
   question: string
   answer: string
 }
+
+/** Areas of the illustrative dashboard that can be opened from its sidebar. */
+export type PreviewSection =
+  | "Übersicht"
+  | "Akten"
+  | "Mandanten"
+  | "Kalender"
+  | "Dokumente"
+
+/** Dialogs that can be opened from the landing page. */
+export type LandingDialog = "demo" | "source"

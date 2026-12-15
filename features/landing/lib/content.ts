@@ -3,6 +3,7 @@ import type {
   LandingFeature,
   PreviewAppointment,
   PreviewCase,
+  PreviewSection,
   PreviewStat,
 } from "@/features/landing/types/landing"
 
@@ -53,7 +54,21 @@ export const previewAppointments: PreviewAppointment[] = [
   },
 ]
 
-export const previewNav = ["Übersicht", "Akten", "Mandanten", "Kalender", "Dokumente"]
+export const previewNav: PreviewSection[] = [
+  "Übersicht",
+  "Akten",
+  "Mandanten",
+  "Kalender",
+  "Dokumente",
+]
+
+export const previewClients = ["Anna Müller", "Lukas Weber", "Thomas Hoffmann"]
+
+export const previewDocuments = [
+  "Schriftsatz – Müller ./. Schmidt.pdf",
+  "Vertragsentwurf – Weber.pdf",
+  "Vollmacht – Hoffmann.pdf",
+]
 
 export const landingValues: string[] = [
   "100 % Open Source",
@@ -86,16 +101,51 @@ export const landingFeatures: LandingFeature[] = [
   },
 ]
 
-export const advoc8Principles = `// Für eine neue Art zu arbeiten.
-
-const advoc8 = {
-  openSource: true,
-  transparenz: "von Anfang an",
-  fokus: "Ihre Mandanten",
-  zukunft: "gemeinsam"
+export type CodeToken = {
+  text: string
+  className: string
 }
 
-// Weniger Grenzen. Mehr Möglichkeiten.`
+const comment =
+  "text-[10px] text-[color-mix(in_srgb,var(--secondary-foreground)_65%,var(--navy-foreground))] max-[1100px]:text-[8px]"
+const keyword = "text-accent"
+const plain = "text-navy-foreground"
+const value = "text-secondary-foreground"
+
+/** Syntax-highlighted lines of the principles code block. */
+export const advoc8PrinciplesLines: CodeToken[][] = [
+  [{ text: "// Für eine neue Art zu arbeiten.", className: comment }],
+  [
+    { text: "const ", className: keyword },
+    { text: "advoc8", className: plain },
+    { text: " = {", className: plain },
+  ],
+  [
+    { text: "   openSource", className: plain },
+    { text: ": ", className: plain },
+    { text: "true", className: value },
+    { text: ",", className: plain },
+  ],
+  [
+    { text: "   transparenz", className: plain },
+    { text: ": ", className: plain },
+    { text: '"von Anfang an"', className: value },
+    { text: ",", className: plain },
+  ],
+  [
+    { text: "   fokus", className: plain },
+    { text: ": ", className: plain },
+    { text: '"Ihre Mandanten"', className: value },
+    { text: ",", className: plain },
+  ],
+  [
+    { text: "   zukunft", className: plain },
+    { text: ": ", className: plain },
+    { text: '"gemeinsam"', className: value },
+  ],
+  [{ text: "};", className: plain }],
+  [{ text: "// Weniger Grenzen. Mehr Möglichkeiten.", className: comment }],
+]
 
 export const landingFaqs: LandingFaq[] = [
   {
