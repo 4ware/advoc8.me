@@ -2,9 +2,9 @@
 
 import { revalidateLogic } from "@tanstack/react-form"
 import { AuthCard } from "@/features/auth/components/auth-card"
-import { FormMessage } from "@/features/auth/components/form-message"
-import { TextLink } from "@/features/auth/components/text-link"
-import { useAuthForm } from "@/features/auth/hooks/use-auth-form"
+import { FormMessage } from "@/components/form/form-message"
+import { TextLink } from "@/components/text-link"
+import { useAppForm } from "@/hooks/use-app-form"
 import {
   useRequestPasswordReset,
   useResendVerification,
@@ -40,7 +40,7 @@ export function EmailRequestForm({
   const resendVerification = useResendVerification()
   const request = purpose === "reset-password" ? resetPassword : resendVerification
 
-  const form = useAuthForm({
+  const form = useAppForm({
     defaultValues: { email: "" },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: emailOnlySchema },

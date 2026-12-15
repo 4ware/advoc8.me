@@ -79,7 +79,8 @@ Postgres on [Neon](https://neon.com), accessed with
 [Drizzle](https://orm.drizzle.team) through `getDb()` from `lib/db`.
 
 1. Set `DATABASE_URL` in `.env`.
-2. Run `bun run db:migrate`.
+2. Run `bun run db:migrate`. A running dev server picks up a changed `DATABASE_URL`
+   without a restart.
 3. Optional: browse and edit the data with `bun run db:studio`, then open
    https://local.drizzle.studio. It changes the database from `.env` directly.
 
@@ -100,12 +101,16 @@ and commit the new file in `drizzle/`.
 | `/forgot-password` | Requests a password reset link                             |
 | `/reset-password`  | Target of reset links; sets the new password               |
 | `/dashboard`       | Default page when logged in; `/`, `/login`, `/signup` redirect here |
+| `/profile`         | Edit name, email address and password; opened from the menu at the top right |
 
 - Signup creates the user, the Kanzlei (organization) and an `owner` membership in
   one transaction: either all of them exist or none.
 - Verification and reset links are valid for one hour. A password reset ends all
   sessions of the user.
-- Signup and password reset never reveal whether an email address is registered.
+- Changing the email address takes two links: the first goes to the current address,
+  the second to the new one. Changing the password logs out all other devices.
+- Signup, password reset and email changes never reveal whether an email address is
+  registered.
 - In server components, get the session with `getSession()` from
   `features/auth/lib/session.ts` and check it in every protected page.
 - After changing plugins in `features/auth/lib/auth.ts`, run

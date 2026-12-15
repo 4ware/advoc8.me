@@ -3,9 +3,9 @@
 import { revalidateLogic } from "@tanstack/react-form"
 import { useRouter } from "next/navigation"
 import { AuthCard } from "@/features/auth/components/auth-card"
-import { FormMessage } from "@/features/auth/components/form-message"
-import { TextLink } from "@/features/auth/components/text-link"
-import { useAuthForm } from "@/features/auth/hooks/use-auth-form"
+import { FormMessage } from "@/components/form/form-message"
+import { TextLink } from "@/components/text-link"
+import { useAppForm } from "@/hooks/use-app-form"
 import { useResetPassword } from "@/features/auth/hooks/use-auth-mutations"
 import { getErrorMessage } from "@/features/auth/lib/auth-error"
 import { resetPasswordSchema } from "@/features/auth/types/auth"
@@ -13,7 +13,7 @@ import { resetPasswordSchema } from "@/features/auth/types/auth"
 export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter()
   const resetPassword = useResetPassword()
-  const form = useAuthForm({
+  const form = useAppForm({
     defaultValues: { password: "", passwordRepeat: "" },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: resetPasswordSchema },

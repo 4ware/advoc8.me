@@ -7,6 +7,7 @@ import { after } from "next/server"
 import { z } from "zod"
 import {
   LINK_LIFETIME_SECONDS,
+  sendChangeEmailConfirmation,
   sendExistingAccountEmail,
   sendResetPasswordEmail,
   sendVerificationEmail,
@@ -16,8 +17,9 @@ import {
   organizationNameSchema,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  userNameSchema,
 } from "@/features/auth/types/auth"
-import { getDb } from "@/lib/db"
+import { getDb, type Database } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
 import { parseEnv } from "@/lib/parse-env"
 
@@ -32,6 +34,17 @@ function parseOrganizationName(body: unknown) {
     })
   }
   return result.data.organizationName
+}
+
+/** Better Auth itself accepts any string, even an empty one. */
+function assertUserName(body: unknown) {
+  const result = z.object({ name: userNameSchema.optional() }).safeParse(body)
+  if (!result.success) {
+    throw new APIError("BAD_REQUEST", {
+      code: "INVALID_USER_NAME",
+      message: "A valid name is required",
+    })
+  }
 }
 
 export type AuthOptions = {
@@ -70,6 +83,15 @@ export function createAuth({ db, secret, baseURL, runInBackground }: AuthOptions
       sendVerificationEmail: ({ user, url, token }) =>
         sendVerificationEmail(user, url, token),
     },
+    user: {
+      // Two links: first the current address approves, then the new one is
+      // verified. An open session alone can't take over the account.
+      changeEmail: {
+        enabled: true,
+        sendChangeEmailConfirmation: ({ user, newEmail, url, token }) =>
+          sendChangeEmailConfirmation(user, newEmail, url, token),
+      },
+    },
     advanced: runInBackground
       ? { backgroundTasks: { handler: runInBackground } }
       : undefined,
@@ -79,6 +101,9 @@ export function createAuth({ db, secret, baseURL, runInBackground }: AuthOptions
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === SIGN_UP_PATH) parseOrganizationName(ctx.body)
+        if (ctx.path === SIGN_UP_PATH || ctx.path === "/update-user") {
+          assertUserName(ctx.body)
+        }
       }),
     },
     databaseHooks: {
@@ -141,19 +166,21 @@ const authEnvSchema = z.object({
   BETTER_AUTH_URL: z.url({ error: "must be the app's URL" }),
 })
 
-let auth: Auth | undefined
+let current: { db: Database; auth: Auth } | undefined
 
-/** The app's Better Auth instance, created on first use. */
+/** The app's Better Auth instance, created on first use for each database. */
 export function getAuth(): Auth {
-  if (!auth) {
+  const db = getDb()
+  if (current?.db !== db) {
     const env = parseEnv(authEnvSchema)
-    auth = createAuth({
-      db: getDb(),
+    const auth = createAuth({
+      db,
       secret: env.BETTER_AUTH_SECRET,
       baseURL: env.BETTER_AUTH_URL,
       // Waiting for Resend would reveal by response time which emails exist.
       runInBackground: (task) => after(task),
     })
+    current = { db, auth }
   }
-  return auth
+  return current.auth
 }

@@ -33,6 +33,28 @@ export async function verificationLink(email: string) {
   return `/api/auth/verify-email?token=${token}&callbackURL=%2Fverify-email`
 }
 
+/** The link of one step of an email change, as sent to the old or new address. */
+export async function emailChangeLink(
+  email: string,
+  newEmail: string,
+  step: "confirmed" | "changed"
+) {
+  const [account] = await getDb().select().from(user).where(eq(user.email, email))
+  const token = await createEmailVerificationToken(
+    process.env.BETTER_AUTH_SECRET!,
+    email,
+    newEmail,
+    undefined,
+    {
+      requestType:
+        step === "confirmed" ? "change-email-confirmation" : "change-email-verification",
+      userId: account.id,
+    }
+  )
+  const callbackURL = encodeURIComponent(`/profile?email=${step}`)
+  return `/api/auth/verify-email?token=${token}&callbackURL=${callbackURL}`
+}
+
 export async function resetLink(email: string) {
   const db = getDb()
   const [account] = await db.select().from(user).where(eq(user.email, email))

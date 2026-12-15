@@ -122,8 +122,8 @@ describe("LoginForm", () => {
     expect(view.router.replace).not.toHaveBeenCalled()
   })
 
-  test("confirms a password reset", () => {
-    const { getByRole } = renderWithProviders(<LoginForm passwordReset />)
+  test("shows a notice", () => {
+    const { getByRole } = renderWithProviders(<LoginForm notice="Ihr Passwort wurde geändert." />)
     expect(getByRole("status")).toHaveTextContent("Ihr Passwort wurde geändert.")
   })
 })

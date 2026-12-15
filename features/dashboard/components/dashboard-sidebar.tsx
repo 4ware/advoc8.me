@@ -1,11 +1,6 @@
 "use client"
 
-import { useQueryClient } from "@tanstack/react-query"
-import { LogOutIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { Logo } from "@/components/logo"
-import { Button } from "@/components/ui/button"
-import { useLogout } from "@/features/auth/hooks/use-auth-mutations"
 import { dashboardSections } from "@/features/dashboard/lib/sections"
 import type { DashboardSection, Workspace } from "@/features/dashboard/types/dashboard"
 
@@ -24,20 +19,6 @@ export function DashboardSidebar({
   onSectionChange: (section: DashboardSection) => void
   workspace: Workspace | null
 }) {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const logout = useLogout()
-
-  const handleLogout = () =>
-    logout.mutate(undefined, {
-      onSuccess: () => {
-        // Nothing of this user may stay behind for the next one.
-        queryClient.clear()
-        router.replace("/login")
-        router.refresh()
-      },
-    })
-
   return (
     <aside className="sticky top-0 flex h-svh w-[248px] shrink-0 flex-col border-r bg-[color-mix(in_srgb,var(--muted)_50%,var(--card))] p-5 max-[760px]:static max-[760px]:h-auto max-[760px]:w-full max-[760px]:border-r-0 max-[760px]:border-b">
       <Logo size="sm" />
@@ -76,22 +57,6 @@ export function DashboardSidebar({
           </button>
         ))}
       </nav>
-      <div className="mt-auto pt-5 max-[760px]:absolute max-[760px]:top-3.5 max-[760px]:right-4 max-[760px]:pt-0">
-        {logout.error ? (
-          <p role="alert" className="mb-2 text-xs text-destructive">
-            Abmelden fehlgeschlagen.
-          </p>
-        ) : null}
-        <Button
-          variant="ghost"
-          disabled={logout.isPending}
-          className="w-full justify-start gap-3 px-3 text-muted-foreground"
-          onClick={handleLogout}
-        >
-          <LogOutIcon />
-          Abmelden
-        </Button>
-      </div>
     </aside>
   )
 }

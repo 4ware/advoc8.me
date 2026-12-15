@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { useFieldContext } from "@/features/auth/hooks/form-context"
+import { useFieldContext } from "@/components/form/form-context"
 
 type ControlProps = {
   id: string

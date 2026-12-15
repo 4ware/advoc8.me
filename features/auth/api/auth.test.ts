@@ -162,3 +162,84 @@ describe("password reset", () => {
     expect(sentEmails).toHaveLength(0)
   })
 })
+
+describe("profile", () => {
+  const session = async (cookie: string) =>
+    (await get(`${baseURL}/api/auth/get-session`, { cookie })).json()
+
+  test("updates the name, but not to an empty one", async () => {
+    const cookie = cookieOf(await signUpAndVerify())
+    expect((await post("/update-user", { name: "Julia Weber" }, { cookie })).status).toBe(200)
+    expect((await session(cookie)).user.name).toBe("Julia Weber")
+
+    const response = await post("/update-user", { name: "  " }, { cookie })
+    expect(response.status).toBe(400)
+    expect((await response.json()).code).toBe("INVALID_USER_NAME")
+  })
+
+  test("changes the email only after both addresses confirmed", async () => {
+    const cookie = cookieOf(await signUpAndVerify())
+    clearSentEmails()
+    const newEmail = "julia.neu@advoc8.test"
+    await post("/change-email", { newEmail, callbackURL: "/profile" }, { cookie })
+    expect(sentEmails).toHaveLength(1)
+    expect(sentEmails[0]).toMatchObject({ to: [signupBody.email], category: "change-email" })
+    expect(sentEmails[0].text).toContain(newEmail)
+
+    const confirmed = await get(linkIn(sentEmails[0].text), { cookie })
+    expect(confirmed.headers.get("location")).toBe("/profile?email=confirmed")
+    expect(sentEmails[1]).toMatchObject({ to: [newEmail], category: "confirm-new-email" })
+    expect((await session(cookie)).user.email).toBe(signupBody.email)
+
+    const changed = await get(linkIn(sentEmails[1].text), { cookie })
+    expect(changed.headers.get("location")).toBe("/profile?email=changed")
+    expect((await session(cookie)).user).toMatchObject({ email: newEmail, emailVerified: true })
+    expect((await post("/sign-in/email", { ...signupBody, email: newEmail })).status).toBe(200)
+  })
+
+  test("does not reveal that the new email is taken", async () => {
+    const cookie = cookieOf(await signUpAndVerify())
+    await post("/sign-up/email", { ...signupBody, email: "lukas@advoc8.test" })
+    clearSentEmails()
+    const response = await post(
+      "/change-email",
+      { newEmail: "lukas@advoc8.test", callbackURL: "/profile" },
+      { cookie }
+    )
+    expect(response.status).toBe(200)
+    expect(sentEmails).toHaveLength(0)
+  })
+
+  test("changes the password only with the current one and ends other sessions", async () => {
+    const cookie = cookieOf(await signUpAndVerify())
+    const other = cookieOf(await post("/sign-in/email", signupBody))
+    const change = (currentPassword: string) =>
+      post(
+        "/change-password",
+        { currentPassword, newPassword: "ein-neues-passwort", revokeOtherSessions: true },
+        { cookie }
+      )
+
+    const wrong = await change("falsches-passwort")
+    expect(wrong.status).toBe(400)
+    expect((await wrong.json()).code).toBe("INVALID_PASSWORD")
+
+    const response = await change(signupBody.password)
+    expect(response.status).toBe(200)
+    expect(await session(other)).toBeNull()
+    expect(await session(cookieOf(response))).not.toBeNull()
+  })
+
+  test.each(["/update-user", "/change-email", "/change-password"])(
+    "%s requires a session",
+    async (path) => {
+      const body = {
+        name: "Fremd",
+        newEmail: "fremd@advoc8.test",
+        currentPassword: "x",
+        newPassword: "ein-neues-passwort",
+      }
+      expect((await post(path, body)).status).toBe(401)
+    }
+  )
+})
