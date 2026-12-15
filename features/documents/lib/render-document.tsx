@@ -1,5 +1,4 @@
-import { join } from "node:path"
-import { Document, Font, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer"
+import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer"
 import {
   AlignmentType,
   Document as WordDocument,
@@ -11,23 +10,11 @@ import {
   Paragraph,
   TextRun,
 } from "docx"
+import "@/features/documents/lib/pdf-font"
 import { parseMarkup, type Run } from "@/features/documents/lib/markup"
 import type { GeneratedFormat } from "@/features/documents/types/document"
 
 type Letter = { title: string; organizationName: string; content: string }
-
-// Our own font: the ones built into PDF lack many letters, as in "Łukasz".
-const fontFile = (name: string) =>
-  join(process.cwd(), "features/documents/assets", `NotoSerif-${name}.ttf`)
-Font.register({
-  family: "Noto Serif",
-  fonts: [
-    { src: fontFile("Regular"), fontWeight: 400 },
-    { src: fontFile("Bold"), fontWeight: 700 },
-  ],
-})
-// It would hyphenate by English rules.
-Font.registerHyphenationCallback((word) => [word])
 
 const styles = StyleSheet.create({
   page: {
@@ -40,7 +27,8 @@ const styles = StyleSheet.create({
     paddingRight: 57,
   },
   header: { position: "absolute", top: 34, left: 70, right: 57, fontSize: 9, textAlign: "right" },
-  footer: { position: "absolute", bottom: 34, left: 70, right: 57, fontSize: 9, textAlign: "center" },
+  // From the top: text set while rendering vanishes when placed from the bottom.
+  footer: { position: "absolute", top: 790, left: 70, right: 57, fontSize: 9, textAlign: "center" },
   heading: { fontSize: 14, fontWeight: 700, marginTop: 8, marginBottom: 4 },
   item: { flexDirection: "row", paddingLeft: 10 },
   bullet: { width: 14 },

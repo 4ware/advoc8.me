@@ -222,6 +222,7 @@ export const documentErrorCodes = [
   "FILE_TOO_LARGE",
   "PLACEHOLDERS_LEFT",
   "NO_CLIENT",
+  "IS_INVOICE",
   "FAILED",
 ] as const
 export type DocumentErrorCode = (typeof documentErrorCodes)[number]

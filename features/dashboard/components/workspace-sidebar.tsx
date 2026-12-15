@@ -1,4 +1,4 @@
-import { MessagesSquareIcon, UserCogIcon } from "lucide-react"
+import { Building2Icon, MessagesSquareIcon, UserCogIcon } from "lucide-react"
 import Link from "next/link"
 import { Logo } from "@/components/logo"
 import { workspaceNavigation } from "@/features/dashboard/lib/navigation"
@@ -22,7 +22,15 @@ export function WorkspaceSidebar({
     ? [
         ...workspaceNavigation,
         ...(workspace.canManageTeam
-          ? [{ id: "team", label: "Team", href: "/team", icon: UserCogIcon }]
+          ? [
+              { id: "team", label: "Team", href: "/team", icon: UserCogIcon },
+              {
+                id: "organization",
+                label: "Kanzlei",
+                href: "/organization",
+                icon: Building2Icon,
+              },
+            ]
           : []),
       ]
     : [{ id: "portal", label: "Mandantenportal", href: "/portal", icon: MessagesSquareIcon }]

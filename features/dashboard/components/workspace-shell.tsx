@@ -1,4 +1,5 @@
 import { ThemeSwitcher } from "@/components/theme-switcher"
+import { RunningTimer } from "@/features/billing/components/running-timer"
 import { WorkspaceSidebar } from "@/features/dashboard/components/workspace-sidebar"
 import type { Workspace } from "@/features/dashboard/types/dashboard"
 import { UserMenu } from "@/features/profile/components/user-menu"
@@ -22,6 +23,7 @@ export function WorkspaceShell({
     <div className="relative flex min-h-svh text-heading max-[760px]:flex-col">
       <WorkspaceSidebar activeHref={activeHref} workspace={workspace} />
       <div className="absolute top-3.5 right-8 z-10 flex items-center gap-3 max-[760px]:right-4">
+        {workspace ? <RunningTimer /> : null}
         <ThemeSwitcher />
         <UserMenu name={user.name} email={user.email} />
       </div>

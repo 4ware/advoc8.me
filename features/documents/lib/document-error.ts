@@ -9,6 +9,7 @@ export const documentHttpStatus = {
   FILE_TOO_LARGE: 413,
   PLACEHOLDERS_LEFT: 400,
   NO_CLIENT: 409,
+  IS_INVOICE: 409,
   FAILED: 500,
 } as const satisfies Record<DocumentErrorCode, number>
 
@@ -31,6 +32,8 @@ const messages: Record<DocumentErrorCode, string> = {
   FILE_TOO_LARGE: "Die Datei ist zu groß. Möglich sind höchstens 25 MB.",
   PLACEHOLDERS_LEFT: "Bitte ersetzen Sie zuerst alle Platzhalter in {{…}}.",
   NO_CLIENT: "Nur Dokumente eines Mandanten lassen sich freigeben.",
+  IS_INVOICE:
+    "Gestellte Rechnungen müssen aufbewahrt werden. Sie lassen sich weder löschen noch verschieben oder ersetzen.",
   FAILED: fallback,
 }
 

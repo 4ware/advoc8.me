@@ -208,6 +208,16 @@ export const caseLogActions = [
   "task-cancelled",
   "task-reopened",
   "task-removed",
+  "time-added",
+  "time-changed",
+  "time-removed",
+  "terms-changed",
+  "invoice-drafted",
+  "invoice-discarded",
+  "invoice-issued",
+  "invoice-cancelled",
+  "payment-added",
+  "payment-reversed",
 ] as const
 export type CaseLogAction = (typeof caseLogActions)[number]
 export const caseLogActionLabels: Record<CaseLogAction, string> = {
@@ -230,6 +240,16 @@ export const caseLogActionLabels: Record<CaseLogAction, string> = {
   "task-cancelled": "Gestrichen",
   "task-reopened": "Wieder geöffnet",
   "task-removed": "Eintrag entfernt",
+  "time-added": "Zeit erfasst",
+  "time-changed": "Zeit geändert",
+  "time-removed": "Zeit gelöscht",
+  "terms-changed": "Vergütung geändert",
+  "invoice-drafted": "Rechnungsentwurf angelegt",
+  "invoice-discarded": "Rechnungsentwurf verworfen",
+  "invoice-issued": "Rechnung gestellt",
+  "invoice-cancelled": "Rechnung storniert",
+  "payment-added": "Zahlung gebucht",
+  "payment-reversed": "Zahlung storniert",
 }
 export const caseLogEntrySchema = z.object({
   id: z.string(),

@@ -1,9 +1,11 @@
 import {
   CalendarDaysIcon,
+  Clock3Icon,
   FileTextIcon,
   FolderClosedIcon,
   LayoutDashboardIcon,
   ListChecksIcon,
+  ReceiptTextIcon,
   UsersIcon,
 } from "lucide-react"
 
@@ -15,4 +17,6 @@ export const workspaceNavigation = [
   { id: "tasks", label: "Fristen und Aufgaben", href: "/tasks", icon: ListChecksIcon },
   { id: "documents", label: "Dokumente", href: "/documents", icon: FileTextIcon },
   { id: "calendar", label: "Kalender", href: "/calendar", icon: CalendarDaysIcon },
+  { id: "times", label: "Zeiten", href: "/times", icon: Clock3Icon },
+  { id: "billing", label: "Abrechnung", href: "/billing", icon: ReceiptTextIcon },
 ]

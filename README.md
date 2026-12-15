@@ -131,7 +131,7 @@ Auth endpoints are limited per IP address in production.
 | -------------------- | ---------------------------------------------------------------- |
 | `/clients`           | Search and filter clients, quick conflict check                  |
 | `/clients/new`       | Add a client; checks for conflicts of interest first             |
-| `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `cases`, `tasks`, `documents`, `conflicts`, `portal` or `privacy` |
+| `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `cases`, `tasks`, `rates`, `documents`, `conflicts`, `portal` or `privacy` |
 | `/portal`            | What clients see themselves: shared entries, messages, their data |
 | `/portal/invitation` | Target of portal invitations; creates the client's account       |
 
@@ -155,7 +155,7 @@ Auth endpoints are limited per IP address in production.
 | ------------- | --------------------------------------------------------------------------- |
 | `/cases`      | Search by file number, title, client and parties; filter by status, legal area and person |
 | `/cases/new`  | Open a case; `?client=` preselects the client                               |
-| `/cases/[id]` | One case; `?tab=` is `overview`, `parties`, `tasks`, `documents`, `notes` or `history` |
+| `/cases/[id]` | One case; `?tab=` is `overview`, `parties`, `tasks`, `documents`, `billing`, `notes` or `history` |
 
 - A case belongs to one client for good. File numbers count up per Kanzlei and year
   (`12/26`) and are never used twice, even after a case was deleted with its client.
@@ -168,6 +168,37 @@ Auth endpoints are limited per IP address in production.
   planned.
 - The history names documents, deadlines and parties. It is deleted with the client.
 - Clients don't see cases in the portal.
+
+## Time tracking and billing
+
+| Route               | Purpose                                                                |
+| ------------------- | ---------------------------------------------------------------------- |
+| `/times`            | The user's timers and all recorded times, by person and state          |
+| `/billing`          | Open items with their sums, or all invoices and drafts                 |
+| `/organization`     | Name, usual hourly rates and invoice details of the Kanzlei (owners, admins) |
+| `/billing/[id]`     | Edit and issue a draft; or an issued invoice with its payments         |
+
+Timer, fee agreement, times and invoices of a case are on its tab `?tab=billing`.
+
+- Each person has one timer per case, and only one of them runs. The time is kept on the
+  server, so it goes on when the page is closed.
+- A case is billed by the RVG, by the hour or at a flat fee. The fee agreement is created
+  as a Word draft (`features/billing/lib/agreement-text.ts`); a lawyer has to check it.
+- Clients have hourly rates by position (Anwalt, Mitarbeiter, Referendar). A new time takes
+  the rate agreed for the case, else the client's for the person's position, else that of
+  the Kanzlei for the position. Recorded times keep their rate unless the form says otherwise.
+- The fees are in `features/billing/lib/fee-schedule.ts`, as of 1 June 2025, with the
+  common numbers of the Vergütungsverzeichnis. Other fees are added as a free line. Mandates
+  from before that day are billed by older fees (§ 60 RVG), which are not included; the
+  draft warns about it. The tests compare the table with the official one.
+- Issuing gives an invoice the next number of the year (`2026-0001`) and saves it as a PDF
+  in the case, where it can be shared with the client. After that it can't be changed, only
+  cancelled by a cancellation invoice.
+- A final invoice deducts what was paid on advance invoices, with its VAT (§ 14 Abs. 5
+  UStG). The advances are then settled and take no more payments.
+- Clients can't be deleted while their invoices have to be kept (eight years, § 14b UStG).
+- Invoices are plain PDFs, not e-invoices (XRechnung, ZUGFeRD). Between businesses these
+  become mandatory in 2027 or 2028, depending on turnover.
 
 ## Deadlines, tasks and calendar
 

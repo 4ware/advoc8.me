@@ -1,5 +1,9 @@
 import { and, asc, count, desc, eq, ilike, inArray, lt, max, ne, or, sql } from "drizzle-orm"
 import {
+  getInvoicesRetainedUntil,
+  hasRetainedInvoices,
+} from "@/features/billing/lib/invoice-retention"
+import {
   lockClient,
   logAction,
   logView,
@@ -62,14 +66,18 @@ export async function listClients(
         )
       : undefined,
     filter === "deletion-due"
-      ? and(eq(client.status, "ended"), lt(client.endedOn, getRetentionCutoff()))
+      ? and(
+          eq(client.status, "ended"),
+          lt(client.endedOn, getRetentionCutoff()),
+          sql`not ${hasRetainedInvoices}`
+        )
       : filter
         ? eq(client.status, filter)
         : undefined
   )
   const [rows, [{ total }]] = await Promise.all([
     db
-      .select({ client, responsible: user.name })
+      .select({ client, responsible: user.name, hasRetainedInvoices })
       .from(client)
       .leftJoin(user, eq(user.id, client.responsibleUserId))
       .where(where)
@@ -79,7 +87,7 @@ export async function listClients(
   ])
   return {
     total,
-    clients: rows.map(({ client: row, responsible }) => ({
+    clients: rows.map(({ client: row, responsible, hasRetainedInvoices: isRetained }) => ({
       id: row.id,
       number: row.number,
       name: row.name,
@@ -90,7 +98,7 @@ export async function listClients(
       status: row.status,
       conflictStatus: row.conflictStatus,
       responsible,
-      deletionDue: row.status === "ended" && isDeletable(row),
+      deletionDue: row.status === "ended" && isDeletable(row) && !isRetained,
     })),
   }
 }
@@ -212,6 +220,7 @@ export async function getClient(
       .orderBy(asc(clientPortalAccess.createdAt)),
   ])
   await logView(db, staff, row)
+  const invoicesUntil = await getInvoicesRetainedUntil(db, row.id)
 
   return {
     id: row.id,
@@ -221,8 +230,11 @@ export async function getClient(
     conflictStatus: row.conflictStatus,
     createdAt: row.createdAt.getTime(),
     endedOn: row.endedOn,
-    retainedUntil: getRetainedUntil(row.endedOn),
-    deletable: isDeletable(row),
+    // Whichever ends later; days compare correctly as text.
+    retainedUntil:
+      [getRetainedUntil(row.endedOn), invoicesUntil].filter((day) => day !== null).sort().at(-1) ??
+      null,
+    deletable: isDeletable(row) && (!invoicesUntil || invoicesUntil < getToday()),
     canManage: staff.canManage,
     data: toClientInput(row),
     contacts: contacts.map(({ id, name, role, email, phone, notes }) => ({
@@ -363,6 +375,8 @@ export async function deleteClient(db: Database, staff: Staff, clientId: string)
   await db.transaction(async (tx) => {
     const current = await lockClient(tx, staff, clientId)
     if (!isDeletable(current)) throw new ClientError("RETENTION_PERIOD")
+    const invoicesUntil = await getInvoicesRetainedUntil(tx, current.id)
+    if (invoicesUntil && invoicesUntil >= getToday()) throw new ClientError("RETAINED_INVOICES")
     const [openDeadline] = await tx
       .select({ id: task.id })
       .from(task)

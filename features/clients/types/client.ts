@@ -327,6 +327,7 @@ export const auditActions = [
   "document-read-by-client",
   "case-added",
   "case-changed",
+  "billing-changed",
   "deleted",
 ] as const
 export type AuditAction = (typeof auditActions)[number]
@@ -354,6 +355,7 @@ export const auditActionLabels: Record<AuditAction, string> = {
   "document-read-by-client": "Dokument über das Portal geöffnet",
   "case-added": "Akte angelegt",
   "case-changed": "Akte geändert",
+  "billing-changed": "Abrechnung geändert",
   deleted: "Mandant gelöscht",
 }
 
@@ -386,6 +388,7 @@ export const clientErrorCodes = [
   "RETENTION_PERIOD",
   "OPEN_DEADLINES",
   "OPEN_CASES",
+  "RETAINED_INVOICES",
   "ALREADY_INVITED",
   "NO_PORTAL_ACCESS",
   "PROTECTED_ENTRY",

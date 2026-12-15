@@ -11,16 +11,22 @@ afterEach(cleanup)
 const summary = { openTasks: 4, overdueTasks: 1, upcomingDeadlines: 3, today: [] as object[] }
 let answer: () => Response
 let cases: object
+let timers: object[]
+const invoices = { invoices: [], total: 2, openSum: 1190_00, overdueSum: 190_00 }
 let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, "fetch">>
 beforeEach(() => {
   answer = () => Response.json(summary)
   cases = { openCases: 0, recent: [] }
+  timers = []
   fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (
     input: RequestInfo | URL
   ) => {
-    const isCases = String(input instanceof Request ? input.url : input).includes("/cases/")
+    const url = String(input instanceof Request ? input.url : input)
     const response = answer()
-    return isCases && response.ok ? Response.json(cases) : response
+    if (!response.ok) return response
+    if (url.includes("/billing/timers")) return Response.json(timers)
+    if (url.includes("/billing/")) return Response.json(invoices)
+    return url.includes("/cases/") ? Response.json(cases) : response
   }) as never)
 })
 afterEach(() => fetchSpy.mockRestore())
@@ -78,6 +84,8 @@ describe("Dashboard", () => {
     expect(getByText("4")).toBeInTheDocument()
     expect(getByText("3")).toBeInTheDocument()
     expect(getByText("Keine Termine oder Fristen für heute.")).toBeInTheDocument()
+    expect(await findByText(/^1\.190,00/)).toBeInTheDocument()
+    expect(getByText(/^Davon 190,00.*überfällig/)).toBeInTheDocument()
     cleanup()
 
     const task = { ...emptyTask, id: "t1", title: "Klage einreichen", dueOn: "2026-12-14" }
@@ -88,10 +96,19 @@ describe("Dashboard", () => {
     ).toHaveAttribute("href", "/tasks/t1")
   })
 
+  test("keeps a running timer in sight", async () => {
+    timers = [
+      { caseId: "k1", caseReference: "12/26", caseTitle: "Mietsache", isRunning: true, seconds: 3909 },
+    ]
+    const link = await renderDashboard().findByRole("link", { name: "Timer läuft für Akte 12/26" })
+    expect(link).toHaveAttribute("href", "/cases/k1?tab=billing")
+    expect(link).toHaveTextContent("1:05:09")
+  })
+
   test("gives no false all-clear when loading fails", async () => {
     answer = () => Response.json({ code: "FAILED" }, { status: 500 })
     const { findAllByText, getAllByRole, queryByText } = renderDashboard()
-    expect(await findAllByText("Nicht verfügbar")).toHaveLength(3)
+    expect(await findAllByText("Nicht verfügbar")).toHaveLength(4)
     expect(getAllByRole("alert")).toHaveLength(2)
     expect(queryByText("Noch keine Akten.")).not.toBeInTheDocument()
     expect(queryByText("Keine Termine oder Fristen für heute.")).not.toBeInTheDocument()
@@ -104,6 +121,8 @@ describe("Dashboard", () => {
     ["Fristen und Aufgaben", "/tasks"],
     ["Kalender", "/calendar"],
     ["Dokumente", "/documents"],
+    ["Zeiten", "/times"],
+    ["Abrechnung", "/billing"],
   ])("links to %s", (name, href) => {
     expect(renderDashboard().getByRole("link", { name })).toHaveAttribute("href", href)
   })
@@ -115,6 +134,7 @@ describe("Dashboard", () => {
       "href",
       "/team"
     )
+    expect(document.querySelector('a[href="/organization"]')).toHaveTextContent("Kanzlei")
   })
 
   test("offers the user menu and no second logout", () => {
