@@ -2,7 +2,6 @@ import {
   CalendarDaysIcon,
   FileTextIcon,
   FolderClosedIcon,
-  UsersIcon,
 } from "lucide-react"
 import { DashboardPanel } from "@/features/dashboard/components/dashboard-panel"
 import { DashboardStats } from "@/features/dashboard/components/dashboard-stats"
@@ -63,13 +62,6 @@ export function Dashboard({
             icon={CalendarDaysIcon}
             title="Heute im Blick"
             empty="Keine Termine oder Fristen für heute."
-          />
-        ) : null}
-        {section === "clients" ? (
-          <DashboardPanel
-            icon={UsersIcon}
-            title="Mandanten"
-            empty="Noch keine Mandanten."
           />
         ) : null}
         {section === "documents" ? (

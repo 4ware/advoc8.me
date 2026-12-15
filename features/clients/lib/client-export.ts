@@ -1,0 +1,97 @@
+import { logAction, type Staff } from "@/features/clients/lib/client-access"
+import { getClient } from "@/features/clients/lib/client-service"
+import { ClientError } from "@/features/clients/lib/client-error"
+import { getToday } from "@/features/clients/lib/retention"
+import {
+  channelLabels,
+  clientStatusLabels,
+  clientTypeLabels,
+  contactRoleLabels,
+  directionLabels,
+  type ClientInput,
+  type DataExport,
+} from "@/features/clients/types/client"
+import type { Database } from "@/lib/db"
+
+/** The client's own details with German names, as they appear in an export. */
+export function describeClientData(data: ClientInput) {
+  return {
+    Art: clientTypeLabels[data.type],
+    Anrede: data.salutation,
+    Vorname: data.firstName,
+    Nachname: data.lastName,
+    Firma: data.companyName,
+    Geburtsdatum: data.birthDate,
+    Registernummer: data.registerNumber,
+    Steuernummer: data.taxId,
+    "E-Mail": data.email,
+    Telefon: data.phone,
+    Straße: data.street,
+    Postleitzahl: data.postalCode,
+    Ort: data.city,
+    Land: data.country,
+    "Datenschutzhinweise erhalten am": data.privacyNoticeOn,
+    "Einwilligung E-Mail-Kommunikation am": data.emailConsentOn,
+  }
+}
+
+export function describeCommunication(entry: {
+  occurredAt: number
+  channel: keyof typeof channelLabels
+  direction: keyof typeof directionLabels
+  subject: string
+  content: string
+  authorName: string
+}) {
+  return {
+    Zeitpunkt: new Date(entry.occurredAt).toISOString(),
+    Art: channelLabels[entry.channel],
+    Richtung: directionLabels[entry.direction],
+    Betreff: entry.subject,
+    Inhalt: entry.content,
+    "Erfasst von": entry.authorName,
+  }
+}
+
+/**
+ * Answer to a request for information (Art. 15 and 20 GDPR). Opponents and
+ * conflict checks stay out: they hold other people's data (Art. 15 (4)).
+ */
+export async function exportClient(
+  db: Database,
+  staff: Staff,
+  clientId: string
+): Promise<DataExport> {
+  if (!staff.canManage) throw new ClientError("FORBIDDEN")
+  const detail = await getClient(db, staff, clientId)
+  await logAction(
+    db,
+    staff,
+    { id: detail.id, number: detail.number, organizationId: staff.organizationId },
+    "exported"
+  )
+  return {
+    fileName: `datenauskunft-mandant-${detail.number}.json`,
+    data: {
+      "Stand vom": getToday(),
+      Mandantennummer: detail.number,
+      Status: clientStatusLabels[detail.status],
+      "Angelegt am": new Date(detail.createdAt).toISOString(),
+      "Mandat beendet am": detail.endedOn,
+      "Aufbewahrung bis": detail.retainedUntil,
+      Stammdaten: { ...describeClientData(detail.data), Notizen: detail.data.notes },
+      Kontakte: detail.contacts.map((contact) => ({
+        Name: contact.name,
+        Rolle: contactRoleLabels[contact.role],
+        "E-Mail": contact.email,
+        Telefon: contact.phone,
+        Notizen: contact.notes,
+      })),
+      Kommunikation: detail.communications.map(describeCommunication),
+      Portalzugänge: detail.portalAccess.map(({ email, acceptedAt }) => ({
+        "E-Mail": email,
+        "Aktiviert am": acceptedAt ? new Date(acceptedAt).toISOString() : null,
+      })),
+    },
+  }
+}

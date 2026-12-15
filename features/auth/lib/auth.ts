@@ -20,6 +20,7 @@ import {
   PASSWORD_MIN_LENGTH,
   userNameSchema,
 } from "@/features/auth/types/auth"
+import { findPortalInvitation } from "@/features/portal/lib/portal-access"
 import { isInvitationToken } from "@/features/team/lib/invitation-token"
 import {
   INVITATION_LIFETIME_SECONDS,
@@ -39,10 +40,14 @@ const SIGN_UP_PATH = "/sign-up/email"
 
 const signupTargetSchema = z.union([
   z.object({ invitationId: z.string().min(1), invitationToken: z.string().min(1) }),
+  z.object({ portalAccessId: z.string().min(1), portalToken: z.string().min(1) }),
   z.object({ organizationName: organizationNameSchema }),
 ])
 
-/** A signup either joins a Kanzlei by invitation or founds a new one. */
+/**
+ * A signup either joins a Kanzlei by invitation, opens a client's access to the
+ * portal, or founds a new Kanzlei.
+ */
 function parseSignupTarget(body: unknown) {
   const result = signupTargetSchema.safeParse(body)
   if (!result.success) {
@@ -95,6 +100,28 @@ async function findInvitation(
     })
   }
   return invitation
+}
+
+/** Clients only get an account through the link in their invitation email. */
+async function assertPortalInvitation(
+  db: Database,
+  secret: string,
+  target: { portalAccessId: string; portalToken: string },
+  body: unknown
+) {
+  const { email } = z.object({ email: z.string() }).parse(body)
+  const invitation = await findPortalInvitation(
+    db,
+    secret,
+    target.portalAccessId,
+    target.portalToken
+  )
+  if (invitation?.email !== email.toLowerCase()) {
+    throw new APIError("BAD_REQUEST", {
+      code: "INVITATION_NOT_FOUND",
+      message: "The invitation is invalid or expired",
+    })
+  }
 }
 
 /** Better Auth itself accepts any string, even an empty one. */
@@ -236,7 +263,12 @@ export function createAuth({ db, secret, baseURL, runInBackground }: AuthOptions
         ) {
           throw new APIError("NOT_FOUND")
         }
-        if (ctx.path === SIGN_UP_PATH) parseSignupTarget(ctx.body)
+        if (ctx.path === SIGN_UP_PATH) {
+          const target = parseSignupTarget(ctx.body)
+          if ("portalAccessId" in target) {
+            await assertPortalInvitation(db, secret, target, ctx.body)
+          }
+        }
         if (ctx.path === SIGN_UP_PATH || ctx.path === "/update-user") {
           assertUserName(ctx.body)
         }
@@ -248,6 +280,8 @@ export function createAuth({ db, secret, baseURL, runInBackground }: AuthOptions
           before: async (user, ctx) => {
             if (ctx?.path !== SIGN_UP_PATH) return
             const target = parseSignupTarget(ctx.body)
+            // Checked in `hooks.before`; the link was sent to this address.
+            if ("portalAccessId" in target) return { data: { emailVerified: true } }
             if (!("invitationId" in target)) return
             const invitation = await findInvitation(ctx, target, user.email)
             // The link was sent to this address, so it needs no second email.
@@ -267,6 +301,8 @@ export function createAuth({ db, secret, baseURL, runInBackground }: AuthOptions
           before: async (account, ctx) => {
             if (ctx?.path !== SIGN_UP_PATH) return
             const target = parseSignupTarget(ctx.body)
+            // Clients belong to no Kanzlei; they accept after logging in.
+            if ("portalAccessId" in target) return
             const adapter = await getCurrentAdapter(ctx.context.adapter)
             const createdAt = new Date()
 
@@ -359,5 +395,6 @@ export function getAuth(): Auth {
   return current.auth
 }
 
-/** Also signs the links in invitation emails. */
-export const getAuthSecret = () => parseEnv(authEnvSchema).BETTER_AUTH_SECRET
+/** The secret also signs the links in invitation emails. */
+export const getAuthEnv = () => parseEnv(authEnvSchema)
+export const getAuthSecret = () => getAuthEnv().BETTER_AUTH_SECRET

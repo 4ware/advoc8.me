@@ -10,5 +10,7 @@ import type { App } from '@/lib/server'
 export const api = treaty<App>(
   typeof window === 'undefined'
     ? (process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000')
-    : window.location.origin
+    : window.location.origin,
+  // Otherwise user text that looks like a date arrives as a `Date`.
+  { parseDate: false }
 )

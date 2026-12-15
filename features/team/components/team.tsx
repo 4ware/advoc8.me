@@ -3,21 +3,13 @@
 import * as React from "react"
 import { UserPlusIcon } from "lucide-react"
 import { FormMessage } from "@/components/form/form-message"
+import { Panel } from "@/components/panel"
 import { Button } from "@/components/ui/button"
 import { InvitationRow } from "@/features/team/components/invitation-row"
 import { InviteDialog } from "@/features/team/components/invite-dialog"
 import { MemberRow } from "@/features/team/components/member-row"
 import { useTeam } from "@/features/team/hooks/use-team"
 import { getTeamErrorMessage } from "@/features/team/lib/team-error"
-
-function TeamPanel({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section aria-label={title} className="rounded-[8px] border bg-card">
-      <h2 className="border-b px-5 py-4 text-sm font-semibold">{title}</h2>
-      {children}
-    </section>
-  )
-}
 
 /** Members and pending invitations of the Kanzlei, for owners and admins. */
 export function Team() {
@@ -55,14 +47,14 @@ export function Team() {
         ) : null}
         {team.data ? (
           <>
-            <TeamPanel title="Mitglieder">
+            <Panel title="Mitglieder">
               <ul>
                 {team.data.members.map((member) => (
                   <MemberRow key={member.id} member={member} />
                 ))}
               </ul>
-            </TeamPanel>
-            <TeamPanel title="Offene Einladungen">
+            </Panel>
+            <Panel title="Offene Einladungen">
               {team.data.invitations.length ? (
                 <ul>
                   {team.data.invitations.map((invitation) => (
@@ -74,7 +66,7 @@ export function Team() {
                   Keine offenen Einladungen.
                 </p>
               )}
-            </TeamPanel>
+            </Panel>
           </>
         ) : null}
       </div>

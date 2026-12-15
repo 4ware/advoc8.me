@@ -27,12 +27,6 @@ export const dashboardSections: Array<{
     icon: FolderClosedIcon,
   },
   {
-    id: "clients",
-    label: "Mandanten",
-    href: "/dashboard?section=clients",
-    icon: UsersIcon,
-  },
-  {
     id: "calendar",
     label: "Kalender",
     href: "/dashboard?section=calendar",
@@ -45,6 +39,13 @@ export const dashboardSections: Array<{
     icon: FileTextIcon,
   },
 ]
+
+/** The sidebar: the dashboard's sections and the pages of their own. */
+export const workspaceNavigation = dashboardSections.flatMap((section) =>
+  section.id === "cases"
+    ? [section, { id: "clients", label: "Mandanten", href: "/clients", icon: UsersIcon }]
+    : [section]
+)
 
 /** The section from the address; the overview for anything unknown. */
 export function getDashboardSection(value: unknown) {
