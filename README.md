@@ -31,3 +31,4 @@ The landing page lives in `features/landing/` and follows the design of
 - Fonts: DM Sans for text, Manrope for headings (`app/layout.tsx`)
 - Dialogs: `LandingDialogProvider` renders the demo and open source dialogs. Open
   them with `<DialogButton dialog="demo">` or `<DialogButton dialog="source">`.
+- Favicon: `app/icon.svg`, with `app/favicon.ico` rendered from it as a fallback

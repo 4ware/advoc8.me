@@ -94,3 +94,14 @@ for (const width of [320, 390, 768, 1000, 1280, 1920]) {
     expect(overflow).toBe(0)
   })
 }
+
+test("serves the advoc8 favicon", async ({ page, request }) => {
+  await page.goto("/")
+  const svgHref = await page
+    .locator('link[rel="icon"][type="image/svg+xml"]')
+    .getAttribute("href")
+  const svg = await request.get(svgHref!)
+  expect(svg.ok()).toBe(true)
+  expect(await svg.text()).toContain("#0A2463")
+  expect((await request.get("/favicon.ico")).ok()).toBe(true)
+})
