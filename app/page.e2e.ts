@@ -43,3 +43,16 @@ test("scrolling is instant with prefers-reduced-motion", async ({ page }) => {
   )
   expect(behavior).toBe("auto")
 })
+
+test("theme switcher in the navbar toggles dark mode", async ({ page }) => {
+  await page.goto("/")
+  const isDark = () =>
+    page.evaluate(() => document.documentElement.classList.contains("dark"))
+  const initial = await isDark()
+
+  await page.getByRole("button", { name: "Farbschema wechseln" }).click()
+  await expect.poll(isDark).toBe(!initial)
+
+  await page.getByRole("button", { name: "Farbschema wechseln" }).click()
+  await expect.poll(isDark).toBe(initial)
+})

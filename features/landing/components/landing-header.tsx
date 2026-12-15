@@ -1,6 +1,7 @@
 import { Logo } from "@/components/logo"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
+import { ThemeSwitcher } from "@/components/theme-switcher"
 
 const navLinks = [
   { label: "Funktionen", href: "#funktionen" },
@@ -26,7 +27,10 @@ export function LandingHeader() {
             </a>
           ))}
         </nav>
-        <Button render={<a href="#demo" />}>Demo entdecken</Button>
+        <div className="flex items-center gap-1">
+          <ThemeSwitcher />
+          <Button render={<a href="#demo" />}>Demo entdecken</Button>
+        </div>
       </div>
       <Separator />
     </header>
