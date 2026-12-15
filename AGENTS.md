@@ -31,3 +31,24 @@ All API routes use [Elysia](https://elysiajs.com). Never create per-endpoint Nex
 - Plugins are mounted on the central instance in `lib/server.ts` (prefix `/api`) with `.use()`.
 - The only Next.js API file is the catch-all mount `app/api/[[...slugs]]/route.ts`, which delegates to the Elysia app (`app.fetch`).
 - Keep `export type App = typeof app` so the frontend can use an Eden treaty client (`import type { App }`).
+
+# Data fetching: TanStack Query + Eden (project convention)
+
+All API interactions from the frontend use **TanStack Query** combined with the **Eden Treaty client**.
+
+- Queries use `useQuery`/`useInfiniteQuery`; mutations use `useMutation` — never raw `fetch`, axios, or `useEffect` fetching.
+- Calls go through the shared typed client `api` from `lib/api.ts` (Eden `treaty<App>` with a type-only import of `App`).
+- Feature-specific hooks live in `features/<feature-name>/hooks/` and wrap `useQuery`/`useMutation` around `api` calls.
+- After a successful mutation, invalidate related queries (`queryClient.invalidateQueries`) instead of manually patching caches.
+- The `QueryClientProvider` lives in `app/providers.tsx`.
+
+# Testing (project convention)
+
+Always add unit and integration tests for everything you build, plus Playwright E2E coverage for user-facing flows.
+
+- **Unit/integration:** `bun test` + Testing Library (`@testing-library/react`, jest-dom matchers, user-event).
+- **Colocation:** tests live next to the code they test — `foo.tsx` → `foo.test.tsx` in the same folder (including inside `features/<feature>/components|hooks|api/`).
+- **E2E:** Playwright (`npm run test:e2e`), colocated with the page/route it exercises as `page.e2e.ts`. Playwright is configured to match `*.e2e.ts` only, so `bun test` never picks these up.
+- **DOM test boilerplate:** every test file that renders components must start with `import "@/tests/setup"` (registers happy-dom + jest-dom matchers) **before** importing `@testing-library/*`.
+- **No `screen`:** bun evaluates test-file imports before the DOM is registered, so `screen`'s module-level binding is broken. Use the queries returned by `render()` (`const { getByRole } = render(...)`) or `within(document.body)`.
+- Scripts: `npm run test` (bun test), `npm run test:watch` (bun test --watch), `npm run test:e2e` (Playwright, auto-starts `next dev`), `npm run typecheck`.
