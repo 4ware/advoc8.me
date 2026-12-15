@@ -2,10 +2,11 @@
 
 import * as React from "react"
 import { ArrowUpRightIcon, MenuIcon, XIcon } from "lucide-react"
+import Link from "next/link"
 import { Logo } from "@/components/logo"
 import { ThemeSwitcher } from "@/components/theme-switcher"
 import { Button } from "@/components/ui/button"
-import { DialogButton } from "@/features/landing/components/dialog-button"
+import { SignupLink } from "@/features/landing/components/signup-link"
 import { cn } from "@/lib/utils"
 
 const navLinks = [
@@ -26,7 +27,7 @@ export function LandingHeader() {
         id="landing-nav"
         aria-label="Hauptnavigation"
         className={cn(
-          "ml-[90px] flex gap-[34px] text-[13px] max-[760px]:absolute max-[760px]:top-[78px] max-[760px]:-inset-x-[6.82%] max-[760px]:ml-0 max-[760px]:justify-between max-[760px]:gap-[15px] max-[760px]:border-b max-[760px]:bg-background max-[760px]:px-[6%] max-[760px]:py-6 max-[760px]:shadow-float",
+          "ml-[90px] flex gap-[34px] text-[13px] whitespace-nowrap max-[1100px]:ml-5 max-[1100px]:gap-5 max-[760px]:absolute max-[760px]:top-[78px] max-[760px]:-inset-x-[6.82%] max-[760px]:ml-0 max-[760px]:flex-wrap max-[760px]:justify-between max-[760px]:gap-x-[15px] max-[760px]:gap-y-5 max-[760px]:border-b max-[760px]:bg-background max-[760px]:px-[6%] max-[760px]:py-6 max-[760px]:shadow-float",
           !menuOpen && "max-[760px]:hidden"
         )}
       >
@@ -40,16 +41,27 @@ export function LandingHeader() {
             {link.label}
           </a>
         ))}
+        <div className="hidden w-full items-center justify-between border-t pt-5 max-[760px]:flex">
+          <Link href="/login" className="font-semibold text-heading">
+            Anmelden
+          </Link>
+          <Link href="/signup" className="font-semibold text-heading">
+            Kanzlei registrieren
+          </Link>
+        </div>
       </nav>
       <div className="flex items-center gap-2 max-[760px]:gap-1">
         <ThemeSwitcher />
-        <DialogButton
-          dialog="demo"
-          className="gap-[17px] px-[17px] py-3 hover:translate-y-0 max-[760px]:gap-2.5 max-[760px]:px-3 max-[760px]:py-2.5 max-[760px]:text-[10px] max-[400px]:[&_svg]:hidden max-[350px]:hidden"
+        <Link
+          href="/login"
+          className="px-3 text-[12px] font-semibold text-heading transition-colors hover:text-secondary-foreground max-[760px]:hidden"
         >
-          Demo entdecken
+          Anmelden
+        </Link>
+        <SignupLink className="gap-[17px] px-[17px] py-3 hover:translate-y-0 max-[760px]:gap-2.5 max-[760px]:px-3 max-[760px]:py-2.5 max-[760px]:text-[10px] max-[400px]:[&_svg]:hidden max-[350px]:hidden">
+          Registrieren
           <ArrowUpRightIcon className="size-[15px]" />
-        </DialogButton>
+        </SignupLink>
         <Button
           variant="ghost"
           aria-label={menuOpen ? "Menü schließen" : "Menü öffnen"}

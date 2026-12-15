@@ -1,6 +1,6 @@
 import { ArrowUpRightIcon, CalendarDaysIcon, FolderClosedIcon, UsersIcon } from "lucide-react"
-import { DialogButton } from "@/features/landing/components/dialog-button"
 import { SectionHeading } from "@/features/landing/components/section-heading"
+import { SignupLink } from "@/features/landing/components/signup-link"
 import { landingFeatures } from "@/features/landing/lib/content"
 import { cn } from "@/lib/utils"
 
@@ -72,14 +72,13 @@ export function Features() {
               <p className="max-w-[270px] text-[12px] leading-[1.8] text-muted-foreground max-[760px]:max-w-none">
                 {feature.description}
               </p>
-              <DialogButton
-                dialog="demo"
+              <SignupLink
                 variant="ghost"
-                aria-label={`${feature.eyebrow} in der Vorschau entdecken`}
+                aria-label={`Kanzlei registrieren: ${feature.eyebrow}`}
                 className="absolute top-[21px] right-[19px] p-1.5 text-heading hover:translate-y-0 hover:bg-muted max-[760px]:top-[19px] max-[760px]:right-[11px] max-[760px]:p-1.5"
               >
                 <ArrowUpRightIcon className="size-[19px]" />
-              </DialogButton>
+              </SignupLink>
             </article>
           )
         })}

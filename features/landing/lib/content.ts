@@ -161,7 +161,7 @@ export const landingFaqs: LandingFaq[] = [
   {
     question: "Kann ich die Software schon ausprobieren?",
     answer:
-      "Über „Demo entdecken“ können Sie die illustrative Produktvorschau auf dieser Seite erkunden. Sie verwendet ausschließlich Beispieldaten und ist noch keine verbundene Kanzleianwendung.",
+      "Ja. Über „Kanzlei registrieren“ legen Sie ein Konto für Ihre Kanzlei an und gelangen in Ihr Dashboard. Akten, Mandanten, Kalender und Dokumente lassen sich dort noch nicht anlegen, diese Bereiche entstehen gerade.",
   },
   {
     question: "Ist ein eigener Betrieb möglich?",

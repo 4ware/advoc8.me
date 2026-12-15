@@ -3,9 +3,9 @@ import { previewCases } from "@/features/landing/lib/content"
 import { cn } from "@/lib/utils"
 
 const cell =
-  "px-[5px] py-[9px] first:pl-2.5 last:pr-2.5 min-[1440px]:py-[11px] group-data-expanded/dash:py-3"
+  "px-[5px] py-[9px] first:pl-2.5 last:pr-2.5 min-[1440px]:py-[11px]"
 const headCell =
-  "px-[5px] py-1.5 text-left font-normal first:pl-2.5 last:pr-2.5 min-[1440px]:py-[11px] group-data-expanded/dash:py-3"
+  "px-[5px] py-1.5 text-left font-normal first:pl-2.5 last:pr-2.5 min-[1440px]:py-[11px]"
 
 /** "Zuletzt bearbeitete Akten" table of the illustrative dashboard. */
 export function PreviewCases({ className }: { className?: string }) {
@@ -44,10 +44,10 @@ export function PreviewCases({ className }: { className?: string }) {
                     <FolderClosedIcon className="size-[15px]" />
                   </span>
                   <div>
-                    <p className="text-[7px] font-medium group-data-expanded/dash:text-[10px]">
+                    <p className="text-[7px] font-medium">
                       {item.title}
                     </p>
-                    <p className="mt-[3px] text-[5px] text-muted-foreground group-data-expanded/dash:text-[8px]">
+                    <p className="mt-[3px] text-[5px] text-muted-foreground">
                       {item.reference}
                     </p>
                   </div>
@@ -56,7 +56,7 @@ export function PreviewCases({ className }: { className?: string }) {
               <td className={cell}>
                 <span
                   className={cn(
-                    "block w-fit rounded-[3px] px-[5px] py-1 text-[5.5px] whitespace-nowrap group-data-expanded/dash:text-[8px]",
+                    "block w-fit rounded-[3px] px-[5px] py-1 text-[5.5px] whitespace-nowrap",
                     item.status === "Wartet auf Antwort"
                       ? "bg-[color-mix(in_srgb,var(--accent)_8%,var(--card))] text-accent"
                       : "bg-wash text-secondary-foreground"
@@ -66,7 +66,7 @@ export function PreviewCases({ className }: { className?: string }) {
                 </span>
               </td>
               <td className={cell}>
-                <div className="flex items-center justify-between gap-[7px] text-[6px] text-muted-foreground group-data-expanded/dash:text-[8px]">
+                <div className="flex items-center justify-between gap-[7px] text-[6px] text-muted-foreground">
                   {item.edited}
                   <span className="rounded-full bg-wash p-1 text-[5px] text-heading">
                     {item.initials}

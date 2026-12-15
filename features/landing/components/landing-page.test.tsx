@@ -31,38 +31,33 @@ describe("LandingPage", () => {
     expect(getByText("Offene Software. Für eine starke Kanzlei.")).toBeInTheDocument()
   })
 
-  test("opens the demo from a feature card and closes it again", async () => {
-    const user = userEvent.setup()
-    const { getByRole } = renderPage()
-    await user.click(
-      getByRole("button", { name: "Digitale Akten in der Vorschau entdecken" })
-    )
-    expect(
-      body().getByRole("dialog", { name: "Ihre Kanzlei auf einen Blick." })
-    ).toBeInTheDocument()
-
-    await user.click(body().getByRole("button", { name: "Vorschau schließen" }))
-    await waitFor(() => expect(body().queryByRole("dialog")).not.toBeInTheDocument())
+  test("leads to the signup from every call to action", () => {
+    const { getAllByRole, queryByText } = renderPage()
+    // Mobile menu, hero, three feature cards and the closing section.
+    const links = getAllByRole("link", { name: /^Kanzlei registrieren/ })
+    expect(links).toHaveLength(6)
+    for (const link of links) expect(link).toHaveAttribute("href", "/signup")
+    expect(queryByText(/Demo/)).not.toBeInTheDocument()
   })
 
-  test("leads from the open source dialog to the demo", async () => {
+  test("the open source dialog leads to the signup and closes again", async () => {
     const user = userEvent.setup()
     const { getByRole } = renderPage()
     await user.click(getByRole("button", { name: "Das offene Projekt entdecken" }))
-    expect(
-      body().getByRole("dialog", { name: "Offener Code. Gemeinsame Zukunft." })
-    ).toBeInTheDocument()
+    const dialog = body().getByRole("dialog", { name: "Offener Code. Gemeinsame Zukunft." })
+    expect(within(dialog).getByRole("link", { name: "Kanzlei registrieren" })).toHaveAttribute(
+      "href",
+      "/signup"
+    )
 
-    await user.click(body().getByRole("button", { name: "Produktvorschau ansehen" }))
-    expect(
-      body().getByRole("dialog", { name: "Ihre Kanzlei auf einen Blick." })
-    ).toBeInTheDocument()
+    await user.click(within(dialog).getByRole("button", { name: "Dialog schließen" }))
+    await waitFor(() => expect(body().queryByRole("dialog")).not.toBeInTheDocument())
   })
 })
 
 describe("DialogButton", () => {
   test("requires the dialog provider", () => {
-    expect(() => render(<DialogButton dialog="demo">Demo</DialogButton>)).toThrow(
+    expect(() => render(<DialogButton dialog="source">Projekt</DialogButton>)).toThrow(
       "LandingDialogProvider"
     )
   })

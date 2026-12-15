@@ -57,19 +57,39 @@ test("theme switcher in the navbar toggles dark mode", async ({ page }) => {
   await expect.poll(isDark).toBe(initial)
 })
 
-test("demo dialog opens an explorable preview and closes with Escape", async ({ page }) => {
+test("header and hero lead to login and signup", async ({ page }) => {
   await page.goto("/")
-  const trigger = page.getByRole("main").getByRole("button", { name: "Demo entdecken" })
+  await page.getByRole("banner").getByRole("link", { name: "Anmelden" }).click()
+  await expect(page).toHaveURL("/login")
+
+  await page.goto("/")
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Kanzlei registrieren", exact: true })
+    .first()
+    .click()
+  await expect(page).toHaveURL("/signup")
+})
+
+test("open source dialog closes with Escape and returns the focus", async ({ page }) => {
+  await page.goto("/")
+  const trigger = page.getByRole("button", { name: "Das offene Projekt entdecken" })
   await trigger.click()
-
-  const dialog = page.getByRole("dialog", { name: "Ihre Kanzlei auf einen Blick." })
+  const dialog = page.getByRole("dialog", { name: "Offener Code. Gemeinsame Zukunft." })
   await expect(dialog).toBeVisible()
-  await dialog.getByRole("button", { name: "Mandanten" }).click()
-  await expect(dialog.getByText("Anna Müller")).toBeVisible()
-
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
   await expect(trigger).toBeFocused()
+})
+
+test("mobile menu links to login and signup", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto("/")
+  await page.getByRole("button", { name: "Menü öffnen" }).click()
+  const nav = page.getByRole("navigation", { name: "Hauptnavigation" })
+  await expect(nav.getByRole("link", { name: "Anmelden" })).toBeVisible()
+  await nav.getByRole("link", { name: "Kanzlei registrieren" }).click()
+  await expect(page).toHaveURL("/signup")
 })
 
 test("mobile menu navigates to a section", async ({ page }) => {
@@ -84,7 +104,7 @@ test("mobile menu navigates to a section", async ({ page }) => {
   await expect(nav).toBeHidden()
 })
 
-for (const width of [320, 390, 768, 1000, 1280, 1920]) {
+for (const width of [320, 390, 761, 768, 1000, 1280, 1920]) {
   test(`page does not scroll sideways at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto("/")
@@ -92,6 +112,11 @@ for (const width of [320, 390, 768, 1000, 1280, 1920]) {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     )
     expect(overflow).toBe(0)
+
+    // The page clips overflow, so check the header's last control as well.
+    await page.getByRole("button", { name: "Farbschema wechseln" }).waitFor()
+    const last = await page.getByRole("banner").locator("a:visible, button:visible").last().boundingBox()
+    expect(last!.x + last!.width).toBeLessThanOrEqual(width)
   })
 }
 
