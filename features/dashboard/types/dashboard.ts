@@ -1,7 +1,6 @@
 export type DashboardSection =
   | "overview"
   | "cases"
-  | "clients"
   | "calendar"
   | "documents"
 

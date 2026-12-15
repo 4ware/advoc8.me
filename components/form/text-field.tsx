@@ -9,7 +9,7 @@ export function TextField({
   ...props
 }: { label: string } & Pick<
   React.ComponentProps<"input">,
-  "type" | "autoComplete" | "placeholder" | "autoFocus"
+  "type" | "autoComplete" | "placeholder" | "autoFocus" | "max"
 >) {
   return (
     <FormField label={label}>

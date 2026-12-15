@@ -1,0 +1,65 @@
+"use client"
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { authClient } from "@/features/auth/lib/auth-client"
+import { unwrapAuth } from "@/features/auth/lib/auth-error"
+import type { JoinValues } from "@/features/auth/types/auth"
+import { unwrapClient } from "@/features/clients/lib/client-error"
+import type { PortalAcceptValues, PortalMessageValues } from "@/features/portal/types/portal"
+import { api } from "@/lib/api"
+import { downloadJson } from "@/lib/download-json"
+
+const portalKey = ["portal"]
+const portal = api.api.portal
+
+export function usePortal() {
+  return useQuery({
+    queryKey: portalKey,
+    queryFn: () => unwrapClient(portal.get()),
+    // New messages should be there on every visit.
+    staleTime: 0,
+  })
+}
+
+export function useSendMessage(clientId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (values: PortalMessageValues) =>
+      unwrapClient(portal({ clientId }).messages.post(values)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: portalKey }),
+  })
+}
+
+export function useExportOwnData(clientId: string) {
+  return useMutation({
+    mutationFn: async () => {
+      const { fileName, data } = await unwrapClient(portal({ clientId }).export.post())
+      downloadJson(fileName, data)
+    },
+  })
+}
+
+const accept = (values: PortalAcceptValues) => unwrapClient(portal.accept.post(values))
+
+export function useAcceptPortalInvitation() {
+  return useMutation({ mutationFn: accept })
+}
+
+/** Creates the account, logs in and opens the portal. */
+export function useJoinPortal() {
+  return useMutation({
+    mutationFn: async ({
+      email,
+      name,
+      password,
+      accessId,
+      token,
+    }: JoinValues & PortalAcceptValues & { email: string }) => {
+      // Our own additions to Better Auth's signup, handled in `lib/auth.ts`.
+      const body = { email, name, password, portalAccessId: accessId, portalToken: token }
+      await unwrapAuth(authClient.signUp.email(body))
+      await unwrapAuth(authClient.signIn.email({ email, password }))
+      await accept({ accessId, token })
+    },
+  })
+}

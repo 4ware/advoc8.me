@@ -30,7 +30,6 @@ describe("Dashboard", () => {
 
   test.each([
     ["cases", "Akten", "Noch keine Akten."],
-    ["clients", "Mandanten", "Noch keine Mandanten."],
     ["calendar", "Kalender", "Keine Termine oder Fristen für heute."],
     ["documents", "Dokumente", "Noch keine Dokumente."],
   ] as const)("shows the section %s", (section, label, content) => {
@@ -41,6 +40,13 @@ describe("Dashboard", () => {
     const link = getByRole("link", { name: label })
     expect(link).toHaveAttribute("href", `/dashboard?section=${section}`)
     expect(link).toHaveAttribute("aria-current", "page")
+  })
+
+  test("links to the clients", () => {
+    expect(renderDashboard().getByRole("link", { name: "Mandanten" })).toHaveAttribute(
+      "href",
+      "/clients"
+    )
   })
 
   test("links to the team only for those who manage it", () => {

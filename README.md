@@ -125,6 +125,30 @@ and commit the new file in `drizzle/`.
 
 Auth endpoints are limited per IP address in production.
 
+## Clients and client portal
+
+| Route                | Purpose                                                          |
+| -------------------- | ---------------------------------------------------------------- |
+| `/clients`           | Search and filter clients, quick conflict check                  |
+| `/clients/new`       | Add a client; checks for conflicts of interest first             |
+| `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `conflicts`, `portal` or `privacy` |
+| `/portal`            | What clients see themselves: shared entries, messages, their data |
+| `/portal/invitation` | Target of portal invitations; creates the client's account       |
+
+- All members of a Kanzlei work with all its clients. Only owners and admins export
+  data, delete clients and read the access log.
+- A client starts as an inquiry (`prospect`). The mandate can only be accepted once the
+  conflict check is settled without a conflict.
+- The conflict check compares names with all clients, contacts and opponents of the
+  Kanzlei, ignoring case, accents, titles, legal forms and single typos. It runs again
+  for every new opponent and name. Any hit needs a decision with a reason.
+- Clients are invited to the portal by email (valid for 14 days) and log in on
+  `/login`. They see entries marked as visible, never internal notes. Emails about new
+  messages don't contain the message.
+- Ended mandates can be deleted after six years, counted from the end of the year
+  (§ 50 BRAO), inquiries at any time. Nothing is deleted automatically; the filter
+  "Löschung fällig" lists what is due. The access log keeps the client's number only.
+
 ## Tests
 
 - `bun run test`: unit and integration tests. Database tests run the migrations

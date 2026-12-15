@@ -1,7 +1,7 @@
-import { UserCogIcon } from "lucide-react"
+import { MessagesSquareIcon, UserCogIcon } from "lucide-react"
 import Link from "next/link"
 import { Logo } from "@/components/logo"
-import { dashboardSections } from "@/features/dashboard/lib/sections"
+import { workspaceNavigation } from "@/features/dashboard/lib/sections"
 import type { Workspace } from "@/features/dashboard/types/dashboard"
 
 const roles: Record<string, string> = {
@@ -17,12 +17,15 @@ export function WorkspaceSidebar({
   activeHref: string
   workspace: Workspace | null
 }) {
-  const items = [
-    ...dashboardSections,
-    ...(workspace?.canManageTeam
-      ? [{ id: "team", label: "Team", href: "/team", icon: UserCogIcon }]
-      : []),
-  ]
+  // Without a Kanzlei there is nothing but the portal, which is for clients.
+  const items = workspace
+    ? [
+        ...workspaceNavigation,
+        ...(workspace.canManageTeam
+          ? [{ id: "team", label: "Team", href: "/team", icon: UserCogIcon }]
+          : []),
+      ]
+    : [{ id: "portal", label: "Mandantenportal", href: "/portal", icon: MessagesSquareIcon }]
 
   return (
     <aside className="sticky top-0 flex h-svh w-[248px] shrink-0 flex-col border-r bg-[color-mix(in_srgb,var(--muted)_50%,var(--card))] p-5 max-[760px]:static max-[760px]:h-auto max-[760px]:w-full max-[760px]:border-r-0 max-[760px]:border-b">
@@ -46,7 +49,7 @@ export function WorkspaceSidebar({
         </div>
       ) : null}
       <nav
-        aria-label="Kanzlei-Navigation"
+        aria-label={workspace ? "Kanzlei-Navigation" : "Navigation"}
         className="mt-5 flex flex-col gap-1 max-[760px]:flex-row max-[760px]:overflow-x-auto"
       >
         {items.map(({ id, label, href, icon: Icon }) => (

@@ -15,6 +15,13 @@
       "when": 1797337911639,
       "tag": "0001_team",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797338957949,
+      "tag": "0002_clients",
+      "breakpoints": true
     }
   ]
 }
