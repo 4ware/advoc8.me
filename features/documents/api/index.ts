@@ -8,6 +8,7 @@ import {
   generateDocument,
   generateVersion,
   getDocument,
+  linkDocument,
   listDocuments,
   readFile,
   restoreVersion,
@@ -36,6 +37,7 @@ import {
   fillSchema,
   generateSchema,
   generateVersionSchema,
+  linkSchema,
   MAX_FILE_BYTES,
   recognizedTextSchema,
   savedSchema,
@@ -126,6 +128,17 @@ export const createDocumentApi = (resolveDeps: () => DocumentApiDeps) =>
         body: documentInputSchema,
         response: ok,
         detail: detail("Change title, category or client"),
+      }
+    )
+    .put(
+      "/:id/case",
+      async ({ db, staff, params, body }) =>
+        done(linkDocument(db, staff, params.id, body.caseId)),
+      {
+        params: idParams,
+        body: linkSchema,
+        response: ok,
+        detail: detail("Put a document into a case or take it out"),
       }
     )
     .delete("/:id", async ({ db, staff, params }) => done(deleteDocument(db, staff, params.id)), {

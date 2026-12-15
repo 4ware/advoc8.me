@@ -13,6 +13,7 @@ describe('OpenAPI', () => {
 
     expect(document.info.title).toBe('advoc8.me API')
     expect(Object.keys(document.paths)).toContain('/api/team/invitations')
+    expect(Object.keys(document.paths)).toContain('/api/cases/{id}/parties/{partyId}')
     expect(Object.keys(document.paths)).toContain('/api/documents/{id}/versions/{version}/file')
     // Better Auth's catch-all stays hidden.
     expect(Object.keys(document.paths).join()).not.toContain('/api/auth')

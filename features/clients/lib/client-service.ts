@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, lt, max, or, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, ilike, inArray, lt, max, ne, or, sql } from "drizzle-orm"
 import {
   lockClient,
   logAction,
@@ -38,6 +38,7 @@ import {
   clientContact,
   clientOpponent,
   clientPortalAccess,
+  legalCase,
   member,
   organization,
   task,
@@ -338,6 +339,12 @@ export function changeStatus(
     } else {
       if (current.status !== "active") throw new ClientError("INVALID_STATUS")
       if (input.endedOn > getToday()) throw new ClientError("INVALID_DATE")
+      const [openCase] = await tx
+        .select({ id: legalCase.id })
+        .from(legalCase)
+        .where(and(eq(legalCase.clientId, current.id), ne(legalCase.status, "closed")))
+        .limit(1)
+      if (openCase) throw new ClientError("OPEN_CASES")
     }
     await tx
       .update(client)

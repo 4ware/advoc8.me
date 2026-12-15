@@ -48,22 +48,26 @@ function ClientSearch({ id, onChoose }: { id: string; onChoose: (client: Choice)
   )
 }
 
-/** Finds one of many clients; optional. */
+/** Finds one of many clients. */
 export function ClientPicker({
+  label = "Mandant (optional)",
   initialName,
   value,
+  error,
   onChange,
 }: {
+  label?: string
   /** Name of the client the form starts with. */
   initialName: string
   value: string
+  error?: string
   onChange: (clientId: string) => void
 }) {
   const id = React.useId()
   const [name, setName] = React.useState(initialName)
   return (
     <Field className="gap-2">
-      <FieldLabel htmlFor={id}>Mandant (optional)</FieldLabel>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {value ? (
         <div className="flex h-10 items-center justify-between gap-2 rounded-md border px-2.5 text-sm">
           <span className="truncate">{name}</span>
@@ -87,6 +91,11 @@ export function ClientPicker({
           }}
         />
       )}
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
     </Field>
   )
 }

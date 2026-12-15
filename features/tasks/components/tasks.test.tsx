@@ -28,6 +28,7 @@ const item = (more: Partial<Task> = {}): Task => ({
   assigneeUserId: "u1",
   assignee: "Julia Meyer",
   clientName: null,
+  caseReference: null,
   status: "open",
   createdBy: "Julia Meyer",
   verifiedBy: "",
@@ -135,7 +136,7 @@ describe("overviews", () => {
 })
 
 describe("form", () => {
-  const defaults = { clientId: "", dueOn: "", assigneeUserId: "u1" }
+  const defaults = { kind: "task", clientId: "", caseId: "", dueOn: "", assigneeUserId: "u1" } as const
 
   test("calculates a deadline and takes it over", async () => {
     const calls = serve({ "POST /api/tasks": { id: "t7" } })

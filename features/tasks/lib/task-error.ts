@@ -9,6 +9,7 @@ export const taskHttpStatus = {
   NOTE_REQUIRED: 400,
   INVALID_STATUS: 409,
   DATE_CHANGED: 409,
+  CASE_CLOSED: 409,
   FAILED: 500,
 } as const satisfies Record<TaskErrorCode, number>
 
@@ -25,11 +26,12 @@ const messages: Record<TaskErrorCode, string> = {
   UNAUTHORIZED: "Bitte melden Sie sich erneut an.",
   FORBIDDEN: "Dafür fehlt Ihnen die Berechtigung.",
   NOT_FOUND: "Dieser Eintrag existiert nicht mehr. Bitte laden Sie die Seite neu.",
-  INVALID_REFERENCE: "Der ausgewählte Mandant oder die Person ist nicht mehr verfügbar.",
+  INVALID_REFERENCE: "Der ausgewählte Mandant, die Akte oder die Person ist nicht mehr verfügbar.",
   INVALID_STATUS: "Das ist nicht mehr möglich, weil sich der Eintrag geändert hat.",
   NOTE_REQUIRED: "Bitte geben Sie eine Begründung ein.",
   SELF_VERIFICATION: "Eine andere Person muss die Frist prüfen als die, die sie eingetragen hat.",
   DATE_CHANGED: "Das Datum wurde inzwischen geändert. Bitte prüfen Sie die Frist erneut.",
+  CASE_CLOSED: "Die Akte ist abgeschlossen. Bitte nehmen Sie sie zuerst wieder auf.",
   FAILED: fallback,
 }
 

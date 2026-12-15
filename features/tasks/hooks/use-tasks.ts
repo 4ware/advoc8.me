@@ -1,6 +1,7 @@
 "use client"
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { casesKey } from "@/features/cases/lib/query-key"
 import { unwrapTask } from "@/features/tasks/lib/task-error"
 import type {
   CloseTaskValues,
@@ -61,7 +62,11 @@ function useTaskMutation<T, R>(mutationFn: (values: T) => Promise<R>) {
   return useMutation({
     mutationFn,
     // Also after an error: it often means that someone else was faster.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: tasksKey }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: tasksKey }),
+        queryClient.invalidateQueries({ queryKey: casesKey }),
+      ]),
   })
 }
 

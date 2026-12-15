@@ -1,5 +1,6 @@
 import { date, index, jsonb, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core"
 import { organization, user } from "@/features/auth/lib/auth-schema"
+import { legalCase } from "@/features/cases/lib/case-schema"
 import { client } from "@/features/clients/lib/client-schema"
 import type { Calculation } from "@/features/tasks/lib/deadline-calculator"
 import {
@@ -25,6 +26,8 @@ export const task = pgTable(
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
     clientId: text("client_id").references(() => client.id, { onDelete: "cascade" }),
+    /** Always a case of the same client. */
+    caseId: text("case_id").references(() => legalCase.id, { onDelete: "set null" }),
     kind: text("kind", { enum: taskKinds }).notNull(),
     title: text("title").notNull(),
     notes: optionalText("notes"),
@@ -55,6 +58,7 @@ export const task = pgTable(
   (table) => [
     index("task_organization_due_idx").on(table.organizationId, table.status, table.dueOn),
     index("task_client_idx").on(table.clientId),
+    index("task_case_idx").on(table.caseId),
   ]
 )
 

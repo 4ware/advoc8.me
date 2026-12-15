@@ -8,6 +8,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query"
+import { casesKey } from "@/features/cases/lib/query-key"
 import { unwrapDocument } from "@/features/documents/lib/document-error"
 import { readText } from "@/features/documents/lib/read-text"
 import type {
@@ -98,7 +99,11 @@ function useDocumentMutation<T, R>(mutationFn: (values: T) => Promise<R>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: documentsKey }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: documentsKey }),
+        queryClient.invalidateQueries({ queryKey: casesKey }),
+      ]),
   })
 }
 
@@ -119,6 +124,12 @@ export const useRestoreVersion = (id: string) =>
 
 export const useUpdateDocument = (id: string) =>
   useDocumentMutation((values: DocumentInput) => unwrapDocument(documents({ id }).patch(values)))
+
+/** Puts a document into a case, or takes it out with an empty id. */
+export const useLinkDocument = () =>
+  useDocumentMutation(({ id, caseId }: { id: string; caseId: string }) =>
+    unwrapDocument(documents({ id }).case.put({ caseId }))
+  )
 
 export const useShareDocument = (id: string) =>
   useDocumentMutation((values: ShareValues) => unwrapDocument(documents({ id }).share.post(values)))

@@ -6,7 +6,14 @@ import { DocumentError } from "@/features/documents/lib/document-error"
 import { fillPlaceholders, getPlaceholderValues } from "@/features/documents/lib/placeholders"
 import type { Template, TemplateInput } from "@/features/documents/types/document"
 import type { Database } from "@/lib/db"
-import { client, clientOpponent, documentTemplate, organization } from "@/lib/db/schema"
+import {
+  caseParty,
+  client,
+  clientOpponent,
+  documentTemplate,
+  legalCase,
+  organization,
+} from "@/lib/db/schema"
 
 export async function listTemplates(db: Database, staff: Staff): Promise<Template[]> {
   const rows = await db
@@ -64,9 +71,9 @@ export async function deleteTemplate(db: Database, staff: Staff, templateId: str
 export async function fillText(
   db: Database,
   staff: Staff,
-  { content, clientId }: { content: string; clientId: string }
+  { content, clientId, caseId }: { content: string; clientId: string; caseId: string }
 ) {
-  const [[{ name: organizationName }], [row], opponents] = await Promise.all([
+  const [[{ name: organizationName }], [row], opponents, [found], parties] = await Promise.all([
     db
       .select({ name: organization.name })
       .from(organization)
@@ -81,8 +88,23 @@ export async function fillText(
       .innerJoin(client, eq(client.id, clientOpponent.clientId))
       .where(and(eq(client.id, clientId), eq(client.organizationId, staff.organizationId)))
       .orderBy(asc(clientOpponent.createdAt)),
+    db
+      .select()
+      .from(legalCase)
+      .where(
+        and(
+          eq(legalCase.id, caseId),
+          eq(legalCase.clientId, clientId),
+          eq(legalCase.organizationId, staff.organizationId)
+        )
+      ),
+    db
+      .select()
+      .from(caseParty)
+      .where(eq(caseParty.caseId, caseId))
+      .orderBy(asc(caseParty.createdAt)),
   ])
-  if (clientId && !row) throw new DocumentError("INVALID_REFERENCE")
+  if ((clientId && !row) || (caseId && !found)) throw new DocumentError("INVALID_REFERENCE")
   const values = getPlaceholderValues({
     client: row
       ? {
@@ -90,6 +112,14 @@ export async function fillText(
           number: row.number,
           data: toClientInput(row),
           opponents: opponents.map(({ name }) => name),
+        }
+      : null,
+    legalCase: found
+      ? {
+          reference: found.reference,
+          title: found.title,
+          opponents: parties.filter(({ role }) => role === "opponent").map(({ name }) => name),
+          court: parties.find(({ role }) => role === "court") ?? null,
         }
       : null,
     organizationName,

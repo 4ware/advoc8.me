@@ -1,0 +1,13 @@
+export const caseTabs = [
+  { id: "overview", label: "Überblick" },
+  { id: "parties", label: "Beteiligte" },
+  { id: "tasks", label: "Fristen und Wiedervorlagen" },
+  { id: "documents", label: "Dokumente" },
+  { id: "notes", label: "Notizen" },
+  { id: "history", label: "Verlauf" },
+] as const
+export type CaseTab = (typeof caseTabs)[number]["id"]
+
+/** The tab from the address; the first one for anything unknown. */
+export const getCaseTab = (value: unknown): CaseTab =>
+  caseTabs.find(({ id }) => id === value)?.id ?? "overview"

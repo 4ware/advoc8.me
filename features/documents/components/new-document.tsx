@@ -9,6 +9,7 @@ import { Panel } from "@/components/panel"
 import { TextLink } from "@/components/text-link"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { CaseSelect } from "@/features/cases/components/case-select"
 import { ClientPicker } from "@/features/clients/components/client-picker"
 import { MarkupHint } from "@/features/documents/components/markup-hint"
 import { PlaceholderWarning } from "@/features/documents/components/placeholder-warning"
@@ -31,9 +32,12 @@ const toOptions = (labels: Record<string, string>) =>
 /** Writes a document, usually from a template with the client's data. */
 export function NewDocument({
   client,
+  caseId = "",
   templateId,
 }: {
   client: { id: string; name: string } | null
+  /** One of the client's cases. */
+  caseId?: string
   templateId: string
 }) {
   const { data: templates, error } = useTemplates()
@@ -48,7 +52,12 @@ export function NewDocument({
       {heading}
       <div className="mt-7">
         {templates ? (
-          <DocumentForm client={client} templates={templates} initialTemplateId={templateId} />
+          <DocumentForm
+            client={client}
+            caseId={caseId}
+            templates={templates}
+            initialTemplateId={templateId}
+          />
         ) : error ? (
           <FormMessage>{getDocumentErrorMessage(error)}</FormMessage>
         ) : (
@@ -63,10 +72,12 @@ export function NewDocument({
 
 function DocumentForm({
   client,
+  caseId,
   templates,
   initialTemplateId,
 }: {
   client: { id: string; name: string } | null
+  caseId: string
   templates: Template[]
   initialTemplateId: string
 }) {
@@ -80,6 +91,7 @@ function DocumentForm({
     title: initial?.title ?? "",
     category: initial?.category ?? "correspondence",
     clientId: client?.id ?? "",
+    caseId,
     content: initial?.content ?? "",
     format: "docx",
   }
@@ -99,11 +111,12 @@ function DocumentForm({
     },
   })
 
-  /** Fills in what is known; the rest can be filled when a client is chosen. */
-  const fillIn = (content: string, clientId: string) => {
+  /** Fills in what is known; the rest can be filled when a client or case is chosen. */
+  const fillIn = () => {
+    const { content, clientId, caseId } = form.state.values
     if (!findPlaceholders(content).length) return
     fill.mutate(
-      { content, clientId },
+      { content, clientId, caseId },
       {
         onSuccess: (filled) => {
           // Unless the user has gone on writing in the meantime.
@@ -122,7 +135,7 @@ function DocumentForm({
     form.setFieldValue("title", template.title)
     form.setFieldValue("category", template.category)
     form.setFieldValue("content", template.content)
-    fillIn(template.content, form.state.values.clientId)
+    fillIn()
   }
 
   return (
@@ -159,11 +172,28 @@ function DocumentForm({
                 value={field.state.value}
                 onChange={(clientId) => {
                   field.handleChange(clientId)
-                  if (clientId) fillIn(form.state.values.content, clientId)
+                  form.setFieldValue("caseId", "")
+                  if (clientId) fillIn()
                 }}
               />
             )}
           </form.AppField>
+          <form.Subscribe selector={(state) => state.values.clientId}>
+            {(clientId) => (
+              <form.AppField name="caseId">
+                {(field) => (
+                  <CaseSelect
+                    clientId={clientId}
+                    value={field.state.value}
+                    onChange={(caseId) => {
+                      field.handleChange(caseId)
+                      if (caseId) fillIn()
+                    }}
+                  />
+                )}
+              </form.AppField>
+            )}
+          </form.Subscribe>
           <form.AppField name="title">
             {(field) => <field.TextField label="Bezeichnung" autoComplete="off" />}
           </form.AppField>

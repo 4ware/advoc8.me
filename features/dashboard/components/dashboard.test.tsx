@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test"
 import { cleanup } from "@testing-library/react"
 import { renderWithProviders } from "@/tests/render"
 import { emptyTask } from "@/features/tasks/types/task"
-import type { DashboardSection } from "@/features/dashboard/types/dashboard"
 import { Dashboard } from "./dashboard"
 
 // bun test does not run RTL auto-cleanup across test files.
@@ -11,43 +10,66 @@ afterEach(cleanup)
 
 const summary = { openTasks: 4, overdueTasks: 1, upcomingDeadlines: 3, today: [] as object[] }
 let answer: () => Response
+let cases: object
 let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, "fetch">>
 beforeEach(() => {
   answer = () => Response.json(summary)
-  fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async () => answer()) as never)
+  cases = { openCases: 0, recent: [] }
+  fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (
+    input: RequestInfo | URL
+  ) => {
+    const isCases = String(input instanceof Request ? input.url : input).includes("/cases/")
+    const response = answer()
+    return isCases && response.ok ? Response.json(cases) : response
+  }) as never)
 })
 afterEach(() => fetchSpy.mockRestore())
 
-const renderDashboard = (section?: DashboardSection, canManageTeam = false) =>
+const renderDashboard = (canManageTeam = false) =>
   renderWithProviders(
     <Dashboard
       user={{ name: "Julia Meyer", email: "julia@advoc8.test" }}
       workspace={{ id: "o1", name: "Kanzlei Westend", role: "owner", canManageTeam }}
-      section={section}
       greeting="Guten Morgen"
       date="Montag, 14. Dezember"
     />
   )
 
 describe("Dashboard", () => {
-  test("greets the user in their Kanzlei", () => {
-    const { getByRole, getByText } = renderDashboard()
+  test("greets the user in their Kanzlei", async () => {
+    const { findByText, getByRole, getByText } = renderDashboard()
     expect(getByRole("heading", { level: 1 })).toHaveTextContent("Guten Morgen, Julia Meyer.")
     expect(getByText("Kanzlei Westend")).toBeInTheDocument()
     expect(getByText("Inhaber")).toBeInTheDocument()
-    expect(getByText("Noch keine Akten.")).toBeInTheDocument()
+    expect(await findByText("Noch keine Akten.")).toBeInTheDocument()
   })
 
-  test.each([
-    ["cases", "Akten", "Noch keine Akten."],
-  ] as const)("shows the section %s", (section, label, content) => {
-    const { getByRole, getByText, queryByText } = renderDashboard(section)
-    expect(getByRole("heading", { level: 1 })).toHaveTextContent(`${label}.`)
-    expect(getByText(content)).toBeInTheDocument()
-    expect(queryByText("Aktive Akten")).not.toBeInTheDocument()
-    const link = getByRole("link", { name: label })
-    expect(link).toHaveAttribute("href", `/dashboard?section=${section}`)
-    expect(link).toHaveAttribute("aria-current", "page")
+  test("shows running cases and the ones used last", async () => {
+    cases = {
+      openCases: 7,
+      recent: [
+        {
+          id: "k1",
+          reference: "12/26",
+          title: "Schmidt ./. Nordbau",
+          area: "labor",
+          status: "open",
+          clientId: "c1",
+          clientName: "Anna Schmidt",
+          responsible: null,
+          opponents: [],
+          nextTask: null,
+          updatedAt: Date.now(),
+        },
+      ],
+    }
+    const { findByRole, getByText } = renderDashboard()
+    expect(await findByRole("link", { name: "Schmidt ./. Nordbau" })).toHaveAttribute(
+      "href",
+      "/cases/k1"
+    )
+    expect(getByText("7")).toBeInTheDocument()
+    expect(getByText("Keine Wiedervorlage eingetragen")).toBeInTheDocument()
   })
 
   test("shows the user's numbers and what matters today", async () => {
@@ -68,14 +90,16 @@ describe("Dashboard", () => {
 
   test("gives no false all-clear when loading fails", async () => {
     answer = () => Response.json({ code: "FAILED" }, { status: 500 })
-    const { findAllByText, getByRole, queryByText } = renderDashboard()
-    expect(await findAllByText("Nicht verfügbar")).toHaveLength(2)
-    expect(getByRole("alert")).toBeInTheDocument()
+    const { findAllByText, getAllByRole, queryByText } = renderDashboard()
+    expect(await findAllByText("Nicht verfügbar")).toHaveLength(3)
+    expect(getAllByRole("alert")).toHaveLength(2)
+    expect(queryByText("Noch keine Akten.")).not.toBeInTheDocument()
     expect(queryByText("Keine Termine oder Fristen für heute.")).not.toBeInTheDocument()
     expect(queryByText("Nichts überfällig")).not.toBeInTheDocument()
   })
 
   test.each([
+    ["Akten", "/cases"],
     ["Mandanten", "/clients"],
     ["Fristen und Aufgaben", "/tasks"],
     ["Kalender", "/calendar"],
@@ -87,7 +111,7 @@ describe("Dashboard", () => {
   test("links to the team only for those who manage it", () => {
     expect(renderDashboard().queryByRole("link", { name: "Team" })).not.toBeInTheDocument()
     cleanup()
-    expect(renderDashboard("overview", true).getByRole("link", { name: "Team" })).toHaveAttribute(
+    expect(renderDashboard(true).getByRole("link", { name: "Team" })).toHaveAttribute(
       "href",
       "/team"
     )

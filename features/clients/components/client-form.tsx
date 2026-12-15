@@ -4,7 +4,7 @@ import * as React from "react"
 import { revalidateLogic } from "@tanstack/react-form"
 import { z } from "zod"
 import { Panel } from "@/components/panel"
-import { useColleagues } from "@/features/clients/hooks/use-clients"
+import { useColleagueOptions } from "@/features/clients/hooks/use-colleague-options"
 import { clientTypeOptions, splitNames } from "@/features/clients/lib/options"
 import {
   clientInputSchema,
@@ -50,19 +50,7 @@ export function ClientForm({
   message?: React.ReactNode
   onSubmit: (values: CreateClientValues) => Promise<void>
 }) {
-  const colleagues = useColleagues()
-  const responsible = defaultValues.responsibleUserId
-  const responsibleOptions = [
-    { value: "", label: "Nicht zugewiesen" },
-    ...(colleagues.data ?? []).map(({ userId, name }) => ({ value: userId, label: name })),
-  ]
-  if (responsible && !responsibleOptions.some(({ value }) => value === responsible)) {
-    responsibleOptions.push({
-      value: responsible,
-      label: colleagues.data ? "Ehemaliges Teammitglied" : "Wird geladen …",
-    })
-  }
-
+  const responsibleOptions = useColleagueOptions(defaultValues.responsibleUserId)
   const form = useAppForm({
     defaultValues: { ...defaultValues, opponents: "" } as FormValues,
     validationLogic: revalidateLogic(),

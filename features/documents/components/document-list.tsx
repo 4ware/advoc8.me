@@ -4,10 +4,11 @@ import * as React from "react"
 import { FormMessage } from "@/components/form/form-message"
 import { TextLink } from "@/components/text-link"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { UnreadNotice } from "@/features/documents/components/unread-notice"
-import { useDocuments } from "@/features/documents/hooks/use-documents"
+import { useDocuments, useLinkDocument } from "@/features/documents/hooks/use-documents"
 import { getDocumentErrorMessage } from "@/features/documents/lib/document-error"
 import { markTerms } from "@/features/documents/lib/search-terms"
 import {
@@ -35,11 +36,14 @@ function DocumentRow({
   document,
   search,
   showClient,
+  isInCase,
 }: {
   document: DocumentItem
   search: string
   showClient: boolean
+  isInCase: boolean
 }) {
+  const link = useLinkDocument()
   return (
     <li className="border-t px-5 py-3.5 text-sm first:border-t-0">
       <p className="flex flex-wrap items-center gap-2">
@@ -51,18 +55,36 @@ function DocumentRow({
         {fileTypes[document.fileType]}, {formatSize(document.size)} · Version{" "}
         {document.currentVersion} · {formatDateTime(document.updatedAt)}, {document.updatedBy}
         {showClient && document.clientName ? ` · ${document.clientName}` : ""}
+        {!isInCase && document.caseReference ? ` · Akte ${document.caseReference}` : ""}
       </p>
       {document.snippet ? (
         <p className="mt-1.5 break-words">
           … <Marked text={document.snippet} search={search} /> …
         </p>
       ) : null}
+      {isInCase ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-1 -ml-2.5"
+          aria-label={`${document.title} aus der Akte nehmen`}
+          disabled={link.isPending}
+          onClick={() => link.mutate({ id: document.id, caseId: "" })}
+        >
+          Aus der Akte nehmen
+        </Button>
+      ) : null}
+      {link.error ? (
+        <p role="alert" className="mt-1 text-destructive">
+          {getDocumentErrorMessage(link.error)}
+        </p>
+      ) : null}
     </li>
   )
 }
 
-/** All documents, or those of one client. */
-export function DocumentList({ clientId }: { clientId?: string }) {
+/** All documents, or those of one client or case. */
+export function DocumentList({ clientId, caseId }: { clientId?: string; caseId?: string }) {
   const [search, setSearch] = React.useState("")
   const [category, setCategory] = React.useState("")
   const deferredSearch = React.useDeferredValue(search.trim())
@@ -70,6 +92,7 @@ export function DocumentList({ clientId }: { clientId?: string }) {
     search: deferredSearch || undefined,
     category: documentCategories.find((value) => value === category),
     clientId,
+    caseId,
   })
   const isFiltered = Boolean(deferredSearch || category)
 
@@ -112,7 +135,8 @@ export function DocumentList({ clientId }: { clientId?: string }) {
               key={document.id}
               document={document}
               search={deferredSearch}
-              showClient={!clientId}
+              showClient={!clientId && !caseId}
+              isInCase={Boolean(caseId)}
             />
           ))}
         </ul>

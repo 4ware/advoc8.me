@@ -1,4 +1,6 @@
-import { and, count, desc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm"
+import { and, count, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm"
+import { lockCase, logCase } from "@/features/cases/lib/case-access"
+import type { CaseLogAction } from "@/features/cases/types/case"
 import { logAction, logView, type Staff, type Transaction } from "@/features/clients/lib/client-access"
 import type { AuditAction } from "@/features/clients/types/client"
 import { DocumentError } from "@/features/documents/lib/document-error"
@@ -31,7 +33,7 @@ import {
 } from "@/features/documents/types/document"
 import { notifyPortalUsers } from "@/features/portal/lib/portal-service"
 import type { Database } from "@/lib/db"
-import { client, document, documentVersion, organization } from "@/lib/db/schema"
+import { client, document, documentVersion, legalCase, organization } from "@/lib/db/schema"
 import { getStorage } from "@/lib/storage"
 
 const isCurrent = and(
@@ -50,15 +52,34 @@ const contains = (column: SQL | typeof document.title, term: string) =>
 export async function listDocuments(
   db: Database,
   staff: Staff,
-  { search = "", clientId, category }: DocumentQuery
+  { search = "", clientId, caseId, availableFor, category }: DocumentQuery
 ) {
   const terms = getSearchTerms(search)
   // Any of the words: some may only be in the title or inside another word.
   const query = sql`to_tsquery('german', ${terms.map((term) => `${term}:*`).join(" | ")})`
   const inKanzlei = eq(document.organizationId, staff.organizationId)
-  const where = and(
+  const scope = and(
     inKanzlei,
     clientId ? eq(document.clientId, clientId) : undefined,
+    caseId ? eq(document.caseId, caseId) : undefined,
+    availableFor
+      ? and(
+          isNull(document.caseId),
+          or(
+            isNull(document.clientId),
+            inArray(
+              document.clientId,
+              db
+                .select({ id: legalCase.clientId })
+                .from(legalCase)
+                .where(eq(legalCase.id, availableFor))
+            )
+          )
+        )
+      : undefined
+  )
+  const where = and(
+    scope,
     category ? eq(document.category, category) : undefined,
     // Punctuation alone finds nothing instead of everything.
     search.trim() && !terms.length ? sql`false` : undefined,
@@ -96,6 +117,8 @@ export async function listDocuments(
       category: document.category,
       clientId: sql<string>`coalesce(${document.clientId}, '')`,
       clientName: client.name,
+      caseId: sql<string>`coalesce(${document.caseId}, '')`,
+      caseReference: legalCase.reference,
       currentVersion: document.currentVersion,
       sharedVersion: document.sharedVersion,
       updatedAt: document.updatedAt,
@@ -109,6 +132,7 @@ export async function listDocuments(
       .from(document)
       .innerJoin(documentVersion, isCurrent)
       .leftJoin(client, eq(client.id, document.clientId))
+      .leftJoin(legalCase, eq(legalCase.id, document.caseId))
       .where(where)
       .orderBy(
         ...(terms.length
@@ -134,8 +158,7 @@ export async function listDocuments(
       .innerJoin(documentVersion, isCurrent)
       .where(
         and(
-          inKanzlei,
-          clientId ? eq(document.clientId, clientId) : undefined,
+          scope,
           eq(documentVersion.textStatus, "pending")
         )
       )
@@ -155,9 +178,10 @@ export async function getDocument(
   documentId: string
 ): Promise<DocumentDetail> {
   const [row] = await db
-    .select({ document, client })
+    .select({ document, client, caseReference: legalCase.reference })
     .from(document)
     .leftJoin(client, eq(client.id, document.clientId))
+    .leftJoin(legalCase, eq(legalCase.id, document.caseId))
     .where(and(eq(document.id, documentId), eq(document.organizationId, staff.organizationId)))
   if (!row) throw new DocumentError("NOT_FOUND")
   const versions = await db
@@ -182,6 +206,8 @@ export async function getDocument(
     category: row.document.category,
     clientId: row.document.clientId ?? "",
     clientName: row.client?.name ?? null,
+    caseId: row.document.caseId ?? "",
+    caseReference: row.caseReference,
     currentVersion: row.document.currentVersion,
     sharedVersion: row.document.sharedVersion,
     sharedAt: row.document.sharedAt?.getTime() ?? null,
@@ -206,6 +232,8 @@ async function findClient(tx: Transaction, staff: Staff, clientId: string) {
     .select()
     .from(client)
     .where(and(eq(client.id, clientId), eq(client.organizationId, staff.organizationId)))
+    // Clients are always locked before their cases, so nobody waits in a circle.
+    .for("key share")
   if (!row) throw new DocumentError("INVALID_REFERENCE")
   return row
 }
@@ -220,14 +248,44 @@ async function lockDocument(tx: Transaction, staff: Staff, documentId: string) {
   return row
 }
 
-/** Documents belong to the client's record, so its log covers them. */
+type Place = { clientId: string | null; caseId: string | null }
+
+async function checkPlace(tx: Transaction, staff: Staff, { clientId, caseId }: Place) {
+  if (clientId) await findClient(tx, staff, clientId)
+  if (caseId && (await lockCase(tx, staff, caseId))?.clientId !== clientId) {
+    throw new DocumentError("INVALID_REFERENCE")
+  }
+}
+
+const caseActions = {
+  "document-added": "document-added",
+  "document-changed": "document-changed",
+  "document-shared": "document-shared",
+  "document-unshared": "document-unshared",
+  "document-deleted": "document-removed",
+} as const satisfies Partial<Record<AuditAction, CaseLogAction>>
+
+/**
+ * Documents belong to the client's record, so its log covers them. The history
+ * of a case also names them, because it is deleted together with the client.
+ */
 async function logDocument(
   tx: Transaction,
   staff: Staff,
-  clientId: string | null,
-  action: AuditAction
+  { clientId, caseId, title }: Place & { title: string },
+  action: keyof typeof caseActions,
+  detail = ""
 ) {
   if (clientId) await logAction(tx, staff, await findClient(tx, staff, clientId), action)
+  if (caseId) {
+    await logCase(
+      tx,
+      caseId,
+      staff.name,
+      caseActions[action],
+      detail ? `${title}, ${detail}` : title
+    )
+  }
 }
 
 type NewVersion = Pick<
@@ -273,17 +331,18 @@ async function writeVersion(
 function createDocument(
   db: Database,
   staff: Staff,
-  { title, category, clientId }: DocumentInput,
+  { title, category, ...input }: DocumentInput,
   { data, ...version }: NewVersion
 ) {
+  const place = { clientId: input.clientId || null, caseId: input.caseId || null }
   return withStoredFile(db, staff.organizationId, data, (fileKey) =>
     db.transaction(async (tx) => {
-      if (clientId) await findClient(tx, staff, clientId)
+      await checkPlace(tx, staff, place)
       const [created] = await tx
         .insert(document)
         .values({
           organizationId: staff.organizationId,
-          clientId: clientId || null,
+          ...place,
           title,
           category,
         })
@@ -292,7 +351,7 @@ function createDocument(
         .insert(documentVersion)
         .values({ ...version, documentId: created.id, number: 1, fileKey, createdBy: staff.name })
       await keepFile(tx, fileKey)
-      await logDocument(tx, staff, clientId || null, "document-added")
+      await logDocument(tx, staff, { ...place, title }, "document-added")
       return { id: created.id, version: 1, fileType: version.fileType }
     })
   )
@@ -316,7 +375,7 @@ function addVersion(
         .update(document)
         .set({ currentVersion: number, updatedAt: new Date() })
         .where(eq(document.id, documentId))
-      await logDocument(tx, staff, current.clientId, "document-changed")
+      await logDocument(tx, staff, current, "document-changed", `Version ${number}`)
       return { id: documentId, version: number, fileType: version.fileType }
     })
   )
@@ -437,34 +496,83 @@ export async function saveText(
     .where(and(eq(documentVersion.id, version.id), sql`${documentVersion.source} is null`))
 }
 
+type DocumentRow = typeof document.$inferSelect
+
+async function changeDocument(
+  tx: Transaction,
+  staff: Staff,
+  current: DocumentRow,
+  next: Pick<DocumentRow, "title" | "category" | "clientId" | "caseId">
+) {
+  const isMoved = current.clientId !== next.clientId
+  const isOtherCase = current.caseId !== next.caseId
+  if (isMoved || isOtherCase) await checkPlace(tx, staff, next)
+  await tx
+    .update(document)
+    .set({
+      title: next.title,
+      category: next.category,
+      clientId: next.clientId,
+      caseId: next.caseId,
+      updatedAt: new Date(),
+      // Another client must not see it just because the first one could.
+      ...(isMoved ? { sharedVersion: null, sharedAt: null, sharedBy: "" } : {}),
+    })
+    .where(eq(document.id, current.id))
+  // The client's log only cares about the client, the history about the case.
+  const { title } = next
+  if (isMoved) {
+    await logDocument(tx, staff, { ...current, caseId: null }, "document-deleted")
+  }
+  if (isOtherCase) {
+    await logDocument(tx, staff, { ...current, clientId: null }, "document-deleted")
+  }
+  await logDocument(
+    tx,
+    staff,
+    { clientId: next.clientId, caseId: null, title },
+    isMoved ? "document-added" : "document-changed"
+  )
+  await logDocument(
+    tx,
+    staff,
+    { clientId: null, caseId: next.caseId, title },
+    isOtherCase ? "document-added" : "document-changed"
+  )
+}
+
 export function updateDocument(
   db: Database,
   staff: Staff,
   documentId: string,
-  { title, category, clientId }: DocumentInput
+  { title, category, clientId, caseId }: DocumentInput
 ) {
   return db.transaction(async (tx) => {
     const current = await lockDocument(tx, staff, documentId)
-    const isMoved = (current.clientId ?? "") !== clientId
-    if (isMoved && clientId) await findClient(tx, staff, clientId)
-    await tx
-      .update(document)
-      .set({
-        title,
-        category,
-        clientId: clientId || null,
-        updatedAt: new Date(),
-        // Another client must not see it just because the first one could.
-        ...(isMoved ? { sharedVersion: null, sharedAt: null, sharedBy: "" } : {}),
-      })
-      .where(eq(document.id, documentId))
-    if (isMoved) await logDocument(tx, staff, current.clientId, "document-deleted")
-    await logDocument(
-      tx,
-      staff,
-      clientId || null,
-      isMoved ? "document-added" : "document-changed"
-    )
+    await changeDocument(tx, staff, current, {
+      title,
+      category,
+      clientId: clientId || null,
+      caseId: caseId || null,
+    })
+  })
+}
+
+/** A document without a client becomes one of the case's client. */
+export function linkDocument(db: Database, staff: Staff, documentId: string, caseId: string) {
+  return db.transaction(async (tx) => {
+    const current = await lockDocument(tx, staff, documentId)
+    if (!caseId) return changeDocument(tx, staff, current, { ...current, caseId: null })
+    const [target] = await tx
+      .select({ clientId: legalCase.clientId })
+      .from(legalCase)
+      .where(and(eq(legalCase.id, caseId), eq(legalCase.organizationId, staff.organizationId)))
+    if (!target) throw new DocumentError("INVALID_REFERENCE")
+    await changeDocument(tx, staff, current, {
+      ...current,
+      clientId: current.clientId ?? target.clientId,
+      caseId,
+    })
   })
 }
 
@@ -474,7 +582,7 @@ export async function deleteDocument(db: Database, staff: Staff, documentId: str
     const current = await lockDocument(tx, staff, documentId)
     await discardFiles(tx, { documentId })
     await tx.delete(document).where(eq(document.id, documentId))
-    await logDocument(tx, staff, current.clientId, "document-deleted")
+    await logDocument(tx, staff, current, "document-deleted")
   })
   await emptyTrash(db)
 }
@@ -495,7 +603,7 @@ export async function shareDocument(
       .update(document)
       .set({ sharedVersion: version, sharedAt, sharedBy: staff.name })
       .where(eq(document.id, documentId))
-    await logDocument(tx, staff, current.clientId, "document-shared")
+    await logDocument(tx, staff, current, "document-shared", `Version ${version}`)
     return current.clientId
   })
   if (notify) {
@@ -517,7 +625,7 @@ export function unshareDocument(db: Database, staff: Staff, documentId: string) 
       .update(document)
       .set({ sharedVersion: null, sharedAt: null, sharedBy: "" })
       .where(eq(document.id, documentId))
-    await logDocument(tx, staff, current.clientId, "document-unshared")
+    await logDocument(tx, staff, current, "document-unshared")
   })
 }
 

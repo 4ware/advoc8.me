@@ -3,7 +3,8 @@
 import { revalidateLogic } from "@tanstack/react-form"
 import { FormMessage } from "@/components/form/form-message"
 import { Panel } from "@/components/panel"
-import { useColleagues } from "@/features/clients/hooks/use-clients"
+import { CaseSelect } from "@/features/cases/components/case-select"
+import { useColleagueOptions } from "@/features/clients/hooks/use-colleague-options"
 import { ClientPicker } from "@/features/clients/components/client-picker"
 import {
   CalculationResult,
@@ -41,7 +42,7 @@ export function TaskForm({
   message?: React.ReactNode
   onSubmit: (values: UpdateTaskValues) => Promise<void>
 }) {
-  const colleagues = useColleagues()
+  const assigneeOptions = useColleagueOptions(defaultValues.assigneeUserId)
   const schema = updateTaskSchema.superRefine(({ kind, dueOn, changeNote }, ctx) => {
     if (isNew || kind !== "deadline" || dueOn === defaultValues.dueOn || changeNote) return
     ctx.addIssue({
@@ -56,18 +57,6 @@ export function TaskForm({
     validators: { onDynamic: schema },
     onSubmit: ({ value }) => onSubmit(updateTaskSchema.parse(value)),
   })
-
-  const assignee = defaultValues.assigneeUserId
-  const assigneeOptions = [
-    { value: "", label: "Nicht zugewiesen" },
-    ...(colleagues.data ?? []).map(({ userId, name }) => ({ value: userId, label: name })),
-  ]
-  if (assignee && !assigneeOptions.some(({ value }) => value === assignee)) {
-    assigneeOptions.push({
-      value: assignee,
-      label: colleagues.data ? "Ehemaliges Teammitglied" : "Wird geladen …",
-    })
-  }
 
   return (
     <form
@@ -99,10 +88,26 @@ export function TaskForm({
                     <ClientPicker
                       initialName={clientName}
                       value={field.state.value}
-                      onChange={field.handleChange}
+                      onChange={(clientId) => {
+                        field.handleChange(clientId)
+                        form.setFieldValue("caseId", "")
+                      }}
                     />
                   )}
                 </form.AppField>
+                <form.Subscribe selector={(state) => state.values.clientId}>
+                  {(clientId) => (
+                    <form.AppField name="caseId">
+                      {(field) => (
+                        <CaseSelect
+                          clientId={clientId}
+                          value={field.state.value}
+                          onChange={field.handleChange}
+                        />
+                      )}
+                    </form.AppField>
+                  )}
+                </form.Subscribe>
               </div>
             </Panel>
             <Panel title={kind === "deadline" ? "Frist" : "Zeitpunkt"}>

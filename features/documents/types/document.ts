@@ -63,8 +63,13 @@ export const documentInputSchema = z.object({
   category,
   /** Empty for the Kanzlei's own documents. */
   clientId: z.string(),
+  /** A case of that client, or empty. */
+  caseId: z.string(),
 })
 export type DocumentInput = z.infer<typeof documentInputSchema>
+
+/** Puts a document into a case, or takes it out with an empty id. */
+export const linkSchema = z.object({ caseId: z.string() })
 
 export const uploadSchema = documentInputSchema.extend({ file })
 export type UploadValues = z.infer<typeof uploadSchema>
@@ -116,6 +121,9 @@ export const recognizedTextSchema = z.object({ text: z.string().max(20_000_000) 
 export const documentQuerySchema = z.object({
   search: z.string().max(200).optional(),
   clientId: z.string().optional(),
+  caseId: z.string().optional(),
+  /** Documents that could be added to this case. */
+  availableFor: z.string().optional(),
   category: category.optional(),
 })
 export type DocumentQuery = z.infer<typeof documentQuerySchema>
@@ -136,6 +144,8 @@ export const documentItemSchema = z.object({
   category,
   clientId: z.string(),
   clientName: z.string().nullable(),
+  caseId: z.string(),
+  caseReference: z.string().nullable(),
   currentVersion: z.number(),
   sharedVersion: z.number().nullable(),
   updatedAt: z.number(),
@@ -168,6 +178,7 @@ export const documentDetailSchema = z.object({
   id: z.string(),
   ...documentInputSchema.shape,
   clientName: z.string().nullable(),
+  caseReference: z.string().nullable(),
   currentVersion: z.number(),
   sharedVersion: z.number().nullable(),
   sharedAt: z.number().nullable(),
@@ -199,7 +210,7 @@ export const templateSchema = templateInputSchema.extend({
 export type Template = z.infer<typeof templateSchema>
 export const templateListSchema = z.array(templateSchema)
 
-export const fillSchema = z.object({ content, clientId: z.string() })
+export const fillSchema = z.object({ content, clientId: z.string(), caseId: z.string() })
 export const filledSchema = z.object({ content: z.string() })
 
 export const documentErrorCodes = [

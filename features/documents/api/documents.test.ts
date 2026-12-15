@@ -126,7 +126,7 @@ function form(values: Record<string, string>, content: BlobPart = "Inhalt", name
 const upload = (values: object = {}, content?: BlobPart, name?: string, as = cookie) =>
   sendForm(
     "/documents",
-    form({ title: "Notiz", category: "other", clientId: "", ...values }, content, name),
+    form({ title: "Notiz", category: "other", clientId: "", caseId: "", ...values }, content, name),
     as
   )
 const sendForm = (path: string, body: FormData, as = cookie) =>
@@ -297,10 +297,10 @@ describe("templates", () => {
       { id, title: "Prozessvollmacht", updatedBy: "Julia Meyer" },
     ])
 
-    const fill = { content: template.content, clientId }
+    const fill = { content: template.content, clientId, caseId: "" }
     const { content } = await (await send("POST", "/document-templates/fill", cookie, fill)).json()
     expect(content).toContain("Sehr geehrte Frau Schmidt,\n{{mandant.ort}}")
-    const values = { title: "Vollmacht", category: "authority", clientId, format: "docx", content }
+    const values = { title: "Vollmacht", category: "authority", clientId, caseId: "", format: "docx", content }
     expect(await codeOf(await send("POST", "/documents/generate", cookie, values))).toBe("PLACEHOLDERS_LEFT")
     const finished = { ...values, content: content.replace("{{mandant.ort}}", "Berlin") }
     const created = await (await send("POST", "/documents/generate", cookie, finished)).json()
@@ -367,7 +367,7 @@ describe("sharing", () => {
     expect(await codeOf(await share(id))).toBe("NO_CLIENT")
     expect((await share(id, 9)).status).toBe(404)
     const move = (clientId: string) =>
-      send("PATCH", `/documents/${id}`, cookie, { title: "Neu", category: "court", clientId })
+      send("PATCH", `/documents/${id}`, cookie, { title: "Neu", category: "court", clientId, caseId: "" })
     const first = await addClient()
     await move(first)
     expect((await share(id)).status).toBe(200)
@@ -406,7 +406,7 @@ test("access ends at the own Kanzlei and needs a login", async () => {
     await send("POST", "/document-templates", cookie, { title: "A", category: "other", content: "B" })
   ).json()
   const stranger = await found("other@advoc8.test", "Kanzlei Nord")
-  const input = { title: "x", category: "other", clientId: "" }
+  const input = { title: "x", category: "other", clientId: "", caseId: "" }
   const requests: Array<[string, string, object?]> = [
     ["GET", `/documents/${id}`],
     ["PATCH", `/documents/${id}`, input],
@@ -428,7 +428,7 @@ test("access ends at the own Kanzlei and needs a login", async () => {
   expect(version.status).toBe(404)
   const clientId = await addClient()
   expect(await codeOf(await upload({ clientId }, undefined, undefined, stranger))).toBe("INVALID_REFERENCE")
-  const fill = { content: "{{mandant.name}}", clientId }
+  const fill = { content: "{{mandant.name}}", clientId, caseId: "" }
   expect((await send("POST", "/document-templates/fill", stranger, fill)).status).toBe(400)
   expect((await (await send("GET", "/documents", stranger)).json()).total).toBe(0)
   expect(await (await send("GET", "/document-templates", stranger)).json()).toEqual([])

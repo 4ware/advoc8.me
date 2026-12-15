@@ -1,13 +1,8 @@
-import { FolderClosedIcon } from "lucide-react"
-import { DashboardPanel } from "@/features/dashboard/components/dashboard-panel"
 import { DashboardStats } from "@/features/dashboard/components/dashboard-stats"
+import { RecentCasesPanel } from "@/features/dashboard/components/recent-cases-panel"
 import { TodayPanel } from "@/features/dashboard/components/today-panel"
 import { WorkspaceShell } from "@/features/dashboard/components/workspace-shell"
-import { getDashboardSection } from "@/features/dashboard/lib/sections"
-import type {
-  DashboardSection,
-  Workspace,
-} from "@/features/dashboard/types/dashboard"
+import type { Workspace } from "@/features/dashboard/types/dashboard"
 
 /** The logged-in workspace, laid out like the demo on the landing page. */
 export function Dashboard({
@@ -15,47 +10,31 @@ export function Dashboard({
   workspace,
   greeting,
   date,
-  section = "overview",
 }: {
   user: { name: string; email: string }
   workspace: Workspace | null
   greeting: string
   date: string
-  section?: DashboardSection
 }) {
-  const { label, href } = getDashboardSection(section)
-  const isOverview = section === "overview"
-
   return (
-    <WorkspaceShell
-      user={user}
-      workspace={workspace}
-      title={label}
-      activeHref={href}
-    >
+    <WorkspaceShell user={user} workspace={workspace} title="Übersicht" activeHref="/dashboard">
       <p className="text-xs tracking-[1px] text-muted-foreground uppercase">
         {date}
       </p>
       <h1 className="my-1.5 font-heading text-[28px] font-semibold tracking-[-0.8px]">
-        {isOverview ? `${greeting}, ${user.name}` : label}
+        {greeting}, {user.name}
         <span className="text-secondary-foreground">.</span>
       </h1>
       <p className="text-sm text-muted-foreground">
-        {isOverview
-          ? "Alles bereit für einen guten Kanzleitag."
-          : "Ihre Kanzlei. Klar organisiert."}
+        Alles bereit für einen guten Kanzleitag.
       </p>
-      <div className="mt-7 flex flex-col gap-5">
-        {isOverview && workspace ? <DashboardStats /> : null}
-        {isOverview || section === "cases" ? (
-          <DashboardPanel
-            icon={FolderClosedIcon}
-            title="Zuletzt bearbeitete Akten"
-            empty="Noch keine Akten."
-          />
-        ) : null}
-        {isOverview && workspace ? <TodayPanel /> : null}
-      </div>
+      {workspace ? (
+        <div className="mt-7 flex flex-col gap-5">
+          <DashboardStats />
+          <RecentCasesPanel />
+          <TodayPanel />
+        </div>
+      ) : null}
     </WorkspaceShell>
   )
 }

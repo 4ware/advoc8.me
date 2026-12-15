@@ -38,6 +38,8 @@ const taskFields = {
   notes: text(5000),
   /** Empty when it concerns no client. */
   clientId: z.string(),
+  /** A case of that client, or empty. */
+  caseId: z.string(),
   /** Empty when nobody is responsible yet. */
   assigneeUserId: z.string(),
   dueOn: z.iso.date(dayError),
@@ -82,6 +84,7 @@ export const emptyTask: TaskInput = {
   title: "",
   notes: "",
   clientId: "",
+  caseId: "",
   assigneeUserId: "",
   dueOn: "",
   dueTime: "",
@@ -106,6 +109,8 @@ export const taskSchema = z.object({
   id: z.string(),
   ...taskFields,
   clientName: z.string().nullable(),
+  /** File number of the case. */
+  caseReference: z.string().nullable(),
   /** Null when unassigned or when the person has left the Kanzlei. */
   assignee: z.string().nullable(),
   status: z.enum(taskStatuses),
@@ -127,6 +132,7 @@ export const taskQuerySchema = z.object({
   /** A user id, or `none` for what nobody is responsible for. */
   assignee: z.string().optional(),
   clientId: z.string().optional(),
+  caseId: z.string().optional(),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
 })
@@ -213,6 +219,7 @@ export const taskErrorCodes = [
   "NOTE_REQUIRED",
   "SELF_VERIFICATION",
   "DATE_CHANGED",
+  "CASE_CLOSED",
   "FAILED",
 ] as const
 export type TaskErrorCode = (typeof taskErrorCodes)[number]

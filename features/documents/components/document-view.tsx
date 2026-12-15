@@ -76,6 +76,9 @@ export function DocumentView({ documentId }: { documentId: string }) {
             {data.clientId ? (
               <TextLink href={`/clients/${data.clientId}?tab=documents`}>{data.clientName}</TextLink>
             ) : null}
+            {data.caseId ? (
+              <TextLink href={`/cases/${data.caseId}?tab=documents`}>Akte {data.caseReference}</TextLink>
+            ) : null}
           </span>
         }
       >

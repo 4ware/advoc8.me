@@ -17,7 +17,7 @@ import type {
 import { api } from "@/lib/api"
 import { downloadJson } from "@/lib/download-json"
 
-const clientsKey = ["clients"]
+export const clientsKey = ["clients"]
 const clients = api.api.clients
 
 export function useClients(query: ClientListQuery) {
