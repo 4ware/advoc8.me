@@ -1,6 +1,8 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
 import { expect } from "bun:test"
 import * as matchers from "@testing-library/jest-dom/matchers"
+import { setEmailTransportForTesting } from "@/lib/email/transport"
+import { captureTransport } from "@/tests/email"
 
 /**
  * Global test setup for DOM tests.
@@ -16,10 +18,29 @@ import * as matchers from "@testing-library/jest-dom/matchers"
 
 // Idempotent: bun's preload may run this again after test imports.
 if (typeof document === "undefined") {
-  GlobalRegistrator.register()
+  // Keep the runtime's own versions: React Email can't render with happy-dom's
+  // streams, and its Request drops cookies like a browser does.
+  const { ReadableStream, TransformStream, WritableStream, Headers, Request, Response, fetch } =
+    globalThis
+  GlobalRegistrator.register({ url: "http://localhost:3000" })
+  Object.assign(globalThis, {
+    ReadableStream,
+    TransformStream,
+    WritableStream,
+    Headers,
+    Request,
+    Response,
+    fetch,
+  })
   // React 18+ needs this flag so Testing Library's `act` works.
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 }
 
 // Extend bun:test's expect with jest-dom matchers (toBeInTheDocument, ...).
 expect.extend(matchers as unknown as Parameters<typeof expect.extend>[0])
+
+// Tests never send real email: drop the credentials and capture instead.
+// Assert on `sentEmails` from `@/tests/email`.
+delete process.env.RESEND_API_KEY
+delete process.env.EMAIL_FROM
+setEmailTransportForTesting(captureTransport)

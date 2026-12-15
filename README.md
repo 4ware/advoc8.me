@@ -32,3 +32,79 @@ The landing page lives in `features/landing/` and follows the design of
 - Dialogs: `LandingDialogProvider` renders the demo and open source dialogs. Open
   them with `<DialogButton dialog="demo">` or `<DialogButton dialog="source">`.
 - Favicon: `app/icon.svg`, with `app/favicon.ico` rendered from it as a fallback
+
+## Email
+
+Email is sent through [Resend](https://resend.com) from the verified domain
+`advoc8.me`, with [React Email](https://react.email) templates.
+
+1. Copy `.env.example` to `.env`.
+2. Create a key with "Sending access" for `advoc8.me` at
+   [resend.com/api-keys](https://resend.com/api-keys) and set `RESEND_API_KEY`.
+3. Run `bun run email:test`. It sends one email to Resend's test inbox; pass an
+   address to send it to yourself: `bun run email:test you@your-domain.com`.
+
+Set `RESEND_API_KEY` and `EMAIL_FROM` in the production environment too.
+
+```tsx
+import { sendEmail } from "@/lib/email/send-email"
+
+await sendEmail({
+  to: user.email,
+  subject: "Willkommen bei advoc8.me",
+  template: <WelcomeEmail name={user.name} />,
+  idempotencyKey: `welcome/${user.id}`,
+  category: "welcome",
+})
+```
+
+- Templates live in `features/<feature-name>/emails/` and use `EmailLayout` from
+  `lib/email/components/`. Preview them with `bun run email:dev`
+  (http://localhost:3001).
+- Tests never send email. They capture it in `sentEmails` from `@/tests/email`.
+  Reserved domains such as `@advoc8.test` are never sent to.
+
+## Database
+
+Postgres on [Neon](https://neon.com), accessed with
+[Drizzle](https://orm.drizzle.team) through `getDb()` from `lib/db`.
+
+1. Set `DATABASE_URL` in `.env`.
+2. Run `bun run db:migrate`.
+
+Tables are defined in `features/<feature-name>/lib/<name>-schema.ts` and exported
+from `lib/db/schema.ts`. After changing one, run `bun run db:generate --name <change>`
+and commit the new file in `drizzle/`.
+
+## Login and Kanzleien
+
+[Better Auth](https://better-auth.com) with its organization plugin, in
+`features/auth/`. Set `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` in `.env`.
+
+| Route              | Purpose                                                    |
+| ------------------ | ---------------------------------------------------------- |
+| `/signup`          | Registers a user and their Kanzlei                         |
+| `/verify-email`    | Target of verification links; requests a new link          |
+| `/login`           | Logs in; needs a verified email address                    |
+| `/forgot-password` | Requests a password reset link                             |
+| `/reset-password`  | Target of reset links; sets the new password               |
+| `/dashboard`       | Default page when logged in; `/`, `/login`, `/signup` redirect here |
+
+- Signup creates the user, the Kanzlei (organization) and an `owner` membership in
+  one transaction: either all of them exist or none.
+- Verification and reset links are valid for one hour. A password reset ends all
+  sessions of the user.
+- Signup and password reset never reveal whether an email address is registered.
+- In server components, get the session with `getSession()` from
+  `features/auth/lib/session.ts` and check it in every protected page.
+- After changing plugins in `features/auth/lib/auth.ts`, run
+  `bun run auth:generate`, then `bun run db:generate`.
+
+Auth endpoints are limited per IP address in production.
+
+## Tests
+
+- `bun run test`: unit and integration tests. Database tests run the migrations
+  on an in-memory Postgres (`createTestDb()` from `@/tests/db`).
+- `bun run test:e2e`: Playwright. It uses the database from `.env` and deletes the
+  `@advoc8.test` users it creates.
