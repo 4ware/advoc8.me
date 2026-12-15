@@ -1,4 +1,4 @@
-import { and, desc, eq, ne, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, ne, sql } from "drizzle-orm"
 import {
   lockClient,
   logAction,
@@ -10,13 +10,15 @@ import { findConflicts, type KnownName } from "@/features/clients/lib/conflict-m
 import type { ConflictDecision, ConflictSearch } from "@/features/clients/types/client"
 import type { Database } from "@/lib/db"
 import {
+  caseParty,
   client,
   clientConflictCheck,
   clientContact,
   clientOpponent,
+  legalCase,
 } from "@/lib/db/schema"
 
-/** Compares names with every client, contact and opponent of the Kanzlei. */
+/** Compares names with every client, contact, opponent and case of the Kanzlei. */
 export async function searchConflicts(
   db: Database | Transaction,
   organizationId: string,
@@ -37,10 +39,20 @@ export async function searchConflicts(
     .from(clientOpponent)
     .innerJoin(client, eq(client.id, clientOpponent.clientId))
     .where(scope)
+  const parties = await db
+    .select({ ...owner, name: caseParty.name, role: caseParty.role })
+    .from(caseParty)
+    .innerJoin(legalCase, eq(legalCase.id, caseParty.caseId))
+    .innerJoin(client, eq(client.id, legalCase.clientId))
+    .where(and(scope, inArray(caseParty.role, ["opponent", "co-party"])))
   const known: KnownName[] = [
     ...clients.map((row) => ({ ...row, role: "client" as const })),
     ...contacts.map((row) => ({ ...row, role: "contact" as const })),
     ...opponents.map((row) => ({ ...row, role: "opponent" as const })),
+    ...parties.map((row) => ({
+      ...row,
+      role: row.role === "opponent" ? ("opponent" as const) : ("contact" as const),
+    })),
   ]
   return findConflicts(search, known)
 }
@@ -58,7 +70,12 @@ export async function recordConflictCheck(
     .select({ name: clientOpponent.name })
     .from(clientOpponent)
     .where(eq(clientOpponent.clientId, target.id))
-  const names = opponents.map(({ name }) => name)
+  const inCases = await tx
+    .select({ name: caseParty.name })
+    .from(caseParty)
+    .innerJoin(legalCase, eq(legalCase.id, caseParty.caseId))
+    .where(and(eq(legalCase.clientId, target.id), eq(caseParty.role, "opponent")))
+  const names = [...new Set([...opponents, ...inCases].map(({ name }) => name))]
   const matches = await searchConflicts(
     tx,
     staff.organizationId,

@@ -25,7 +25,7 @@ const messages: Record<DocumentErrorCode, string> = {
   UNAUTHORIZED: "Bitte melden Sie sich erneut an.",
   FORBIDDEN: "Dafür fehlt Ihnen die Berechtigung.",
   NOT_FOUND: "Dieses Dokument existiert nicht mehr. Bitte laden Sie die Seite neu.",
-  INVALID_REFERENCE: "Der ausgewählte Mandant ist nicht mehr verfügbar.",
+  INVALID_REFERENCE: "Der ausgewählte Mandant oder die Akte ist nicht mehr verfügbar.",
   UNSUPPORTED_FILE:
     "Dieses Dateiformat geht leider nicht. Möglich sind PDF, Word (DOCX), Excel (XLSX), ODT, JPG, PNG und TXT.",
   FILE_TOO_LARGE: "Die Datei ist zu groß. Möglich sind höchstens 25 MB.",

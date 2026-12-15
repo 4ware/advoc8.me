@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { useQueryClient } from "@tanstack/react-query"
+import { casesKey } from "@/features/cases/lib/query-key"
 import { documentsKey, useReadTexts } from "@/features/documents/hooks/use-documents"
 import { createUploader, type UploadMeta } from "@/features/documents/lib/uploader"
 import { savedSchema } from "@/features/documents/types/document"
@@ -18,6 +19,7 @@ export function useUploader(options: { endpoint: string; meta: UploadMeta; maxFi
       ...options,
       onSaved: (body) => {
         void queryClient.invalidateQueries({ queryKey: documentsKey })
+        void queryClient.invalidateQueries({ queryKey: casesKey })
         const saved = savedSchema.safeParse(body)
         if (saved.success) read([saved.data])
       },

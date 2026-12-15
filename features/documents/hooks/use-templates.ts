@@ -36,7 +36,7 @@ export const useDeleteTemplate = (id: string) =>
 
 export function useFillPlaceholders() {
   return useMutation({
-    mutationFn: (values: { content: string; clientId: string }) =>
+    mutationFn: (values: { content: string; clientId: string; caseId: string }) =>
       unwrapDocument(templates.fill.post(values)),
   })
 }

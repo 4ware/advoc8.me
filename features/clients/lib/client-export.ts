@@ -1,3 +1,4 @@
+import { describeCases } from "@/features/cases/lib/case-service"
 import { logAction, type Staff } from "@/features/clients/lib/client-access"
 import { getClient } from "@/features/clients/lib/client-service"
 import { ClientError } from "@/features/clients/lib/client-error"
@@ -99,6 +100,7 @@ export async function exportClient(
         Status: taskStatusLabels[task.status],
         Notizen: task.notes,
       })),
+      Akten: await describeCases(db, clientId),
       Dokumente: await describeDocuments(db, clientId),
       Portalzugänge: detail.portalAccess.map(({ email, acceptedAt }) => ({
         "E-Mail": email,

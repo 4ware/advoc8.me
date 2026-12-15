@@ -1,5 +1,3 @@
-export type DashboardSection = "overview" | "cases"
-
 export type Workspace = {
   id: string
   name: string

@@ -325,6 +325,8 @@ export const auditActions = [
   "document-unshared",
   "document-deleted",
   "document-read-by-client",
+  "case-added",
+  "case-changed",
   "deleted",
 ] as const
 export type AuditAction = (typeof auditActions)[number]
@@ -350,6 +352,8 @@ export const auditActionLabels: Record<AuditAction, string> = {
   "document-unshared": "Freigabe eines Dokuments beendet",
   "document-deleted": "Dokument entfernt",
   "document-read-by-client": "Dokument über das Portal geöffnet",
+  "case-added": "Akte angelegt",
+  "case-changed": "Akte geändert",
   deleted: "Mandant gelöscht",
 }
 
@@ -381,6 +385,7 @@ export const clientErrorCodes = [
   "INVALID_REFERENCE",
   "RETENTION_PERIOD",
   "OPEN_DEADLINES",
+  "OPEN_CASES",
   "ALREADY_INVITED",
   "NO_PORTAL_ACCESS",
   "PROTECTED_ENTRY",

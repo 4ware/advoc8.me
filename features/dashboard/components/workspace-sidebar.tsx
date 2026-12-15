@@ -1,7 +1,7 @@
 import { MessagesSquareIcon, UserCogIcon } from "lucide-react"
 import Link from "next/link"
 import { Logo } from "@/components/logo"
-import { workspaceNavigation } from "@/features/dashboard/lib/sections"
+import { workspaceNavigation } from "@/features/dashboard/lib/navigation"
 import type { Workspace } from "@/features/dashboard/types/dashboard"
 
 const roles: Record<string, string> = {

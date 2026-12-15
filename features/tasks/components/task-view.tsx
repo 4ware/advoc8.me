@@ -140,6 +140,9 @@ export function TaskView({ taskId }: { taskId: string }) {
             {task.clientId ? (
               <TextLink href={`/clients/${task.clientId}?tab=tasks`}>{task.clientName}</TextLink>
             ) : null}
+            {task.caseId ? (
+              <TextLink href={`/cases/${task.caseId}?tab=tasks`}>Akte {task.caseReference}</TextLink>
+            ) : null}
           </div>
         }
       />

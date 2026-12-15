@@ -15,6 +15,10 @@ export const placeholders = {
   "mandant.geburtsdatum": "Geburtsdatum",
   "mandant.nummer": "Mandantennummer",
   gegner: "Gegenseite",
+  "akte.zeichen": "Aktenzeichen",
+  "akte.bezeichnung": "Bezeichnung der Akte",
+  "akte.gericht": "Gericht",
+  "akte.gerichtszeichen": "Aktenzeichen des Gerichts",
   "kanzlei.name": "Name der Kanzlei",
   "bearbeiter.name": "Ihr Name",
   datum: "Heutiges Datum",
@@ -33,11 +37,18 @@ function getSalutation({ type, salutation, lastName }: ClientInput) {
 
 export function getPlaceholderValues({
   client,
+  legalCase = null,
   organizationName,
   userName,
   today,
 }: {
   client: { name: string; number: number; data: ClientInput; opponents: string[] } | null
+  legalCase?: {
+    reference: string
+    title: string
+    opponents: string[]
+    court: { name: string; reference: string } | null
+  } | null
   organizationName: string
   userName: string
   today: string
@@ -56,7 +67,16 @@ export function getPlaceholderValues({
           "mandant.ort": client.data.city,
           "mandant.geburtsdatum": client.data.birthDate ? formatDate(client.data.birthDate) : "",
           "mandant.nummer": String(client.number),
-          gegner: client.opponents.join(", "),
+          // In a case only its own: the client may have other opponents elsewhere.
+          gegner: (legalCase ?? client).opponents.join(", "),
+        }
+      : {}),
+    ...(legalCase
+      ? {
+          "akte.zeichen": legalCase.reference,
+          "akte.bezeichnung": legalCase.title,
+          "akte.gericht": legalCase.court?.name ?? "",
+          "akte.gerichtszeichen": legalCase.court?.reference ?? "",
         }
       : {}),
     "kanzlei.name": organizationName,

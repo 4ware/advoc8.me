@@ -10,6 +10,7 @@ import {
   unique,
 } from "drizzle-orm/pg-core"
 import { organization } from "@/features/auth/lib/auth-schema"
+import { legalCase } from "@/features/cases/lib/case-schema"
 import { client } from "@/features/clients/lib/client-schema"
 import {
   documentCategories,
@@ -36,6 +37,8 @@ export const document = pgTable(
     id: id(),
     organizationId: organizationId(),
     clientId: text("client_id").references(() => client.id, { onDelete: "cascade" }),
+    /** Always a case of the same client. */
+    caseId: text("case_id").references(() => legalCase.id, { onDelete: "set null" }),
     title: text("title").notNull(),
     category: text("category", { enum: documentCategories }).notNull(),
     /** Number of the latest version. */
@@ -50,6 +53,7 @@ export const document = pgTable(
   (table) => [
     index("document_organization_idx").on(table.organizationId, table.updatedAt),
     index("document_client_idx").on(table.clientId),
+    index("document_case_idx").on(table.caseId),
   ]
 )
 

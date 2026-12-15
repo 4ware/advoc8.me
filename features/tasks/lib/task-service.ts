@@ -1,13 +1,17 @@
 import { and, asc, count, desc, eq, gte, isNull, lte, ne, type SQL } from "drizzle-orm"
+import { lockCase, logCase } from "@/features/cases/lib/case-access"
 import type { Staff, Transaction } from "@/features/clients/lib/client-access"
+import type { CaseLogAction } from "@/features/cases/types/case"
 import { getToday } from "@/features/clients/lib/retention"
 import { TaskError } from "@/features/tasks/lib/task-error"
 import {
   TASK_LIST_LIMIT,
+  taskKindLabels,
   type CloseTaskValues,
   type Task,
   type TaskDetail,
   type TaskInput,
+  type TaskKind,
   type TaskLogAction,
   type TaskQuery,
   type TaskSummary,
@@ -16,15 +20,16 @@ import {
 } from "@/features/tasks/types/task"
 import { addDays } from "@/lib/day"
 import type { Database } from "@/lib/db"
-import { client, member, task, taskLog, user } from "@/lib/db/schema"
+import { client, legalCase, member, task, taskLog, user } from "@/lib/db/schema"
 import { formatDate } from "@/lib/format-date"
 
 /** Items with client and responsible person, as long as they are in the team. */
 function selectTasks(db: Database, organizationId: string, ...conditions: Array<SQL | undefined>) {
   return db
-    .select({ task, clientName: client.name, assignee: user.name })
+    .select({ task, clientName: client.name, caseReference: legalCase.reference, assignee: user.name })
     .from(task)
     .leftJoin(client, eq(client.id, task.clientId))
+    .leftJoin(legalCase, eq(legalCase.id, task.caseId))
     .leftJoin(
       member,
       and(eq(member.userId, task.assigneeUserId), eq(member.organizationId, task.organizationId))
@@ -35,13 +40,15 @@ function selectTasks(db: Database, organizationId: string, ...conditions: Array<
 
 type Row = Awaited<ReturnType<typeof selectTasks>>[number]
 
-const toTask = ({ task: row, clientName, assignee }: Row): Task => ({
+const toTask = ({ task: row, clientName, caseReference, assignee }: Row): Task => ({
   id: row.id,
   kind: row.kind,
   title: row.title,
   notes: row.notes,
   clientId: row.clientId ?? "",
   clientName,
+  caseId: row.caseId ?? "",
+  caseReference,
   assigneeUserId: row.assigneeUserId ?? "",
   assignee,
   dueOn: row.dueOn,
@@ -71,6 +78,7 @@ export async function listTasks(
     query.assignee &&
       (query.assignee === "none" ? isNull(member.id) : eq(task.assigneeUserId, query.assignee)),
     query.clientId && eq(task.clientId, query.clientId),
+    query.caseId && eq(task.caseId, query.caseId),
     query.from && gte(task.dueOn, query.from),
     query.to && lte(task.dueOn, query.to),
   ].map((condition) => condition || undefined)
@@ -269,6 +277,36 @@ async function findClient(tx: Transaction, staff: Staff, clientId: string) {
   return row
 }
 
+/** Nothing new may be added to a closed case, where nobody would look for it. */
+async function checkCase(
+  tx: Transaction,
+  staff: Staff,
+  { caseId, clientId }: { caseId: string | null; clientId: string | null }
+) {
+  if (!caseId || !clientId) {
+    if (caseId) throw new TaskError("INVALID_REFERENCE")
+    return
+  }
+  // Clients are always locked before their cases, so nobody waits in a circle.
+  await tx.select({ id: client.id }).from(client).where(eq(client.id, clientId)).for("key share")
+  const row = await lockCase(tx, staff, caseId)
+  if (!row || row.clientId !== clientId) throw new TaskError("INVALID_REFERENCE")
+  if (row.status === "closed") throw new TaskError("CASE_CLOSED")
+}
+
+/** Deadlines and the like also appear in the history of their case. */
+async function logInCase(
+  tx: Transaction,
+  staff: Staff,
+  { caseId, kind, title }: { caseId: string | null; kind: TaskKind; title: string },
+  action: CaseLogAction,
+  detail = ""
+) {
+  if (!caseId) return
+  const name = `${taskKindLabels[kind]}: ${title}`
+  await logCase(tx, caseId, staff.name, action, detail ? `${name}. ${detail}` : name)
+}
+
 function toColumns(input: TaskInput) {
   const isDeadline = input.kind === "deadline"
   return {
@@ -276,6 +314,7 @@ function toColumns(input: TaskInput) {
     title: input.title,
     notes: input.notes,
     clientId: input.clientId || null,
+    caseId: input.caseId || null,
     assigneeUserId: input.assigneeUserId || null,
     dueOn: input.dueOn,
     dueTime: input.dueTime,
@@ -295,16 +334,20 @@ export function createTask(db: Database, staff: Staff, input: TaskInput) {
     if (input.clientId && !(await findClient(tx, staff, input.clientId))) {
       throw new TaskError("INVALID_REFERENCE")
     }
+    const columns = toColumns(input)
+    await checkCase(tx, staff, columns)
     const [created] = await tx
       .insert(task)
       .values({
-        ...toColumns(input),
+        ...columns,
         organizationId: staff.organizationId,
         createdBy: staff.name,
         enteredByUserId: staff.userId,
       })
       .returning({ id: task.id })
-    await logTask(tx, created.id, staff.name, "created", `Fällig am ${formatDate(input.dueOn)}`)
+    const due = `Fällig am ${formatDate(input.dueOn)}`
+    await logTask(tx, created.id, staff.name, "created", due)
+    await logInCase(tx, staff, columns, "task-added", due)
     return created
   })
 }
@@ -313,6 +356,7 @@ const fieldLabels = {
   title: "Bezeichnung",
   notes: "Notizen",
   clientId: "Mandant",
+  caseId: "Akte",
   dueTime: "Uhrzeit",
   reminderOn: "Erinnerung",
   deadlineType: "Fristart",
@@ -339,6 +383,12 @@ export function updateTask(
       next.clientId !== current.clientId &&
       !(await findClient(tx, staff, next.clientId))
     ) {
+      throw new TaskError("INVALID_REFERENCE")
+    }
+
+    const isOtherCase = next.caseId !== current.caseId
+    if (isOtherCase) await checkCase(tx, staff, next)
+    else if (next.caseId && next.clientId !== current.clientId) {
       throw new TaskError("INVALID_REFERENCE")
     }
 
@@ -369,13 +419,13 @@ export function updateTask(
       .where(eq(task.id, current.id))
     if (isMoved) {
       const dates = `${formatDate(current.dueOn)} → ${formatDate(next.dueOn)}`
-      await logTask(
-        tx,
-        current.id,
-        staff.name,
-        "rescheduled",
-        changeNote ? `${dates}. ${changeNote}` : dates
-      )
+      const detail = changeNote ? `${dates}. ${changeNote}` : dates
+      await logTask(tx, current.id, staff.name, "rescheduled", detail)
+      if (!isOtherCase) await logInCase(tx, staff, next, "task-moved", detail)
+    }
+    if (isOtherCase) {
+      await logInCase(tx, staff, current, "task-removed")
+      await logInCase(tx, staff, next, "task-added", `Fällig am ${formatDate(next.dueOn)}`)
     }
     if (changes.length) {
       await logTask(tx, current.id, staff.name, "updated", changes.join(". "))
@@ -417,6 +467,7 @@ export function closeTask(
       .set({ status, closingNote: note, closedBy: staff.name, closedAt: new Date() })
       .where(eq(task.id, current.id))
     await logTask(tx, current.id, staff.name, status, note)
+    await logInCase(tx, staff, current, status === "done" ? "task-done" : "task-cancelled", note)
   })
 }
 
@@ -424,10 +475,12 @@ export function reopenTask(db: Database, staff: Staff, taskId: string) {
   return db.transaction(async (tx) => {
     const current = await lockTask(tx, staff, taskId)
     if (current.status === "open") throw new TaskError("INVALID_STATUS")
+    await checkCase(tx, staff, current)
     await tx
       .update(task)
       .set({ status: "open", closingNote: "", closedBy: "", closedAt: null })
       .where(eq(task.id, current.id))
     await logTask(tx, current.id, staff.name, "reopened")
+    await logInCase(tx, staff, current, "task-reopened")
   })
 }

@@ -81,6 +81,15 @@ Always add unit and integration tests for everything you build, plus Playwright 
 - New tables with client data reference `client` with `onDelete: "cascade"` and appear in `exportClient()`.
 - Emails never contain anything confidential, only a link to the portal or the client.
 
+# Cases (project convention)
+
+- Change cases only through `features/cases/lib/case-service.ts`. Every change calls `logCase()` for the case's history and `logAction()` for the client's log.
+- The history may hold names and titles, because it is deleted with the client. The client's log never may.
+- Always lock the client before its case, otherwise requests can block each other.
+- A `caseId` on another table must be a case of the same client: check it with `lockCase()`, and add nothing new to closed cases where it could get lost (deadlines, tasks).
+- Parties with the role `opponent` or `co-party` count in the conflict check. Parties never appear in `exportClient()`.
+- File numbers come from `case_counter` and are never reused.
+
 # Deadlines and tasks (project convention)
 
 - Deadlines, follow-ups, tasks and appointments are one table, `task`, told apart by `kind`. Change them only through `features/tasks/lib/task-service.ts`: it keeps the four-eyes rule and writes the log.

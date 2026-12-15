@@ -4,6 +4,7 @@ import { FormMessage } from "@/components/form/form-message"
 import { PageHeading } from "@/components/page-heading"
 import { TabLinks } from "@/components/tab-links"
 import { TextLink } from "@/components/text-link"
+import { ClientCases } from "@/features/clients/components/client-cases"
 import { ClientConflicts } from "@/features/clients/components/client-conflicts"
 import { ClientContacts } from "@/features/clients/components/client-contacts"
 import { ClientDocuments } from "@/features/clients/components/client-documents"
@@ -25,6 +26,7 @@ const tabContents = {
   data: ClientMasterData,
   contacts: ClientContacts,
   history: ClientHistory,
+  cases: ClientCases,
   tasks: ClientTasks,
   documents: ClientDocuments,
   conflicts: ClientConflicts,

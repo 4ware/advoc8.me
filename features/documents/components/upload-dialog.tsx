@@ -5,6 +5,7 @@ import { UploadIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { CaseSelect } from "@/features/cases/components/case-select"
 import { ClientPicker } from "@/features/clients/components/client-picker"
 import { FormDialog } from "@/features/clients/components/form-dialog"
 import { FileUploader } from "@/features/documents/components/file-uploader"
@@ -14,11 +15,27 @@ import {
   documentCategoryLabels,
 } from "@/features/documents/types/document"
 
-function UploadForm({ clientId: initialClientId, onDone }: { clientId?: string; onDone: () => void }) {
+function UploadForm({
+  clientId: initialClientId,
+  caseId: initialCaseId,
+  onDone,
+}: {
+  clientId?: string
+  caseId?: string
+  onDone: () => void
+}) {
   const id = React.useId()
   const [category, setCategory] = React.useState("other")
   const [clientId, setClientId] = React.useState(initialClientId ?? "")
-  const uppy = useUploader({ endpoint: "/api/documents", meta: { title: "", category, clientId } })
+  const [caseId, setCaseId] = React.useState(initialCaseId ?? "")
+  const uppy = useUploader({
+    endpoint: "/api/documents",
+    meta: { title: "", category, clientId, caseId },
+  })
+  const chooseCase = (value: string) => {
+    setCaseId(value)
+    uppy.setMeta({ caseId: value })
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -47,15 +64,19 @@ function UploadForm({ clientId: initialClientId, onDone }: { clientId?: string; 
           onChange={(value) => {
             setClientId(value)
             uppy.setMeta({ clientId: value })
+            chooseCase("")
           }}
         />
+      )}
+      {initialCaseId ? null : (
+        <CaseSelect clientId={clientId} value={caseId} onChange={chooseCase} />
       )}
       <FileUploader uppy={uppy} onDone={onDone} />
     </div>
   )
 }
 
-export function UploadDialog({ clientId }: { clientId?: string }) {
+export function UploadDialog({ clientId, caseId }: { clientId?: string; caseId?: string }) {
   const [open, setOpen] = React.useState(false)
   return (
     <>
@@ -69,7 +90,7 @@ export function UploadDialog({ clientId }: { clientId?: string }) {
         open={open}
         onOpenChange={setOpen}
       >
-        <UploadForm clientId={clientId} onDone={() => setOpen(false)} />
+        <UploadForm clientId={clientId} caseId={caseId} onDone={() => setOpen(false)} />
       </FormDialog>
     </>
   )

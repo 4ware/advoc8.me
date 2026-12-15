@@ -13,7 +13,7 @@ export function NewTask({
   defaults,
   clientName,
 }: {
-  defaults: Pick<TaskInput, "clientId" | "dueOn" | "assigneeUserId">
+  defaults: Pick<TaskInput, "kind" | "clientId" | "caseId" | "dueOn" | "assigneeUserId">
   clientName: string
 }) {
   const router = useRouter()

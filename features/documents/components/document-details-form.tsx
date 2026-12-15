@@ -3,6 +3,7 @@
 import { revalidateLogic } from "@tanstack/react-form"
 import { FormMessage } from "@/components/form/form-message"
 import { Panel } from "@/components/panel"
+import { CaseSelect } from "@/features/cases/components/case-select"
 import { ClientPicker } from "@/features/clients/components/client-picker"
 import { useUpdateDocument } from "@/features/documents/hooks/use-documents"
 import { getDocumentErrorMessage } from "@/features/documents/lib/document-error"
@@ -52,7 +53,10 @@ export function DocumentDetailsForm({ document }: { document: DocumentDetail }) 
               <ClientPicker
                 initialName={document.clientName ?? ""}
                 value={field.state.value}
-                onChange={field.handleChange}
+                onChange={(clientId) => {
+                  field.handleChange(clientId)
+                  form.setFieldValue("caseId", "")
+                }}
               />
               {document.sharedVersion && field.state.value !== document.clientId ? (
                 <p className="text-xs text-muted-foreground">
@@ -62,6 +66,19 @@ export function DocumentDetailsForm({ document }: { document: DocumentDetail }) 
             </div>
           )}
         </form.AppField>
+        <form.Subscribe selector={(state) => state.values.clientId}>
+          {(clientId) => (
+            <form.AppField name="caseId">
+              {(field) => (
+                <CaseSelect
+                  clientId={clientId}
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                />
+              )}
+            </form.AppField>
+          )}
+        </form.Subscribe>
         <div className="flex flex-col gap-4 sm:col-span-2">
           {update.error ? (
             <FormMessage>{getDocumentErrorMessage(update.error)}</FormMessage>

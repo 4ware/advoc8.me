@@ -131,7 +131,7 @@ Auth endpoints are limited per IP address in production.
 | -------------------- | ---------------------------------------------------------------- |
 | `/clients`           | Search and filter clients, quick conflict check                  |
 | `/clients/new`       | Add a client; checks for conflicts of interest first             |
-| `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `tasks`, `documents`, `conflicts`, `portal` or `privacy` |
+| `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `cases`, `tasks`, `documents`, `conflicts`, `portal` or `privacy` |
 | `/portal`            | What clients see themselves: shared entries, messages, their data |
 | `/portal/invitation` | Target of portal invitations; creates the client's account       |
 
@@ -140,7 +140,7 @@ Auth endpoints are limited per IP address in production.
 - A client starts as an inquiry (`prospect`). The mandate can only be accepted once the
   conflict check is settled without a conflict.
 - The conflict check compares names with all clients, contacts and opponents of the
-  Kanzlei, ignoring case, accents, titles, legal forms and single typos. It runs again
+  Kanzlei, also those in cases, ignoring case, accents, titles, legal forms and single typos. It runs again
   for every new opponent and name. Any hit needs a decision with a reason.
 - Clients are invited to the portal by email (valid for 14 days) and log in on
   `/login`. They see entries marked as visible, never internal notes. Emails about new
@@ -149,12 +149,32 @@ Auth endpoints are limited per IP address in production.
   (§ 50 BRAO), inquiries at any time. Nothing is deleted automatically; the filter
   "Löschung fällig" lists what is due. The access log keeps the client's number only.
 
+## Cases
+
+| Route         | Purpose                                                                     |
+| ------------- | --------------------------------------------------------------------------- |
+| `/cases`      | Search by file number, title, client and parties; filter by status, legal area and person |
+| `/cases/new`  | Open a case; `?client=` preselects the client                               |
+| `/cases/[id]` | One case; `?tab=` is `overview`, `parties`, `tasks`, `documents`, `notes` or `history` |
+
+- A case belongs to one client for good. File numbers count up per Kanzlei and year
+  (`12/26`) and are never used twice, even after a case was deleted with its client.
+- Opponents in a case take part in the conflict check; a new one starts it again.
+- Deadlines, follow-ups and documents can be put into a case of the same client.
+  Documents that exist already are added on the tab "Dokumente"; one without a client
+  then belongs to the client of the case.
+- A case can only be closed when nothing in it is open, and a mandate only ended when all
+  cases are closed. The filter "Ohne Wiedervorlage" lists running cases with nothing
+  planned.
+- The history names documents, deadlines and parties. It is deleted with the client.
+- Clients don't see cases in the portal.
+
 ## Deadlines, tasks and calendar
 
 | Route         | Purpose                                                                  |
 | ------------- | ------------------------------------------------------------------------ |
 | `/tasks`      | Open items by urgency; `?view=team` shows the load per person, `?view=control` the control of deadlines and their log |
-| `/tasks/new`  | Add a deadline, follow-up, task or appointment                           |
+| `/tasks/new`  | Add a deadline, follow-up, task or appointment; `?client=`, `?case=`, `?kind=` and `?date=` preselect |
 | `/tasks/[id]` | Verify, complete, change and read the log of one item                    |
 | `/calendar`   | Month view of the Kanzlei; `?month=YYYY-MM`                              |
 
@@ -187,7 +207,7 @@ nothing twice; failed emails are tried again on the next run.
 | Page                        | Purpose                                                          |
 | --------------------------- | ---------------------------------------------------------------- |
 | `/documents`                | All documents; search by title, client and content               |
-| `/documents/new`            | Write a document; `?client=` and `?template=` preselect          |
+| `/documents/new`            | Write a document; `?client=`, `?case=` and `?template=` preselect |
 | `/documents/[id]`           | Preview, versions, sharing and details of one document           |
 | `/documents/templates`      | Templates; `/new` adds one, `/[id]` changes it                   |
 
@@ -198,7 +218,7 @@ nothing twice; failed emails are tried again on the next run.
 - Every upload and every edit adds a version. Restoring an old one adds it again on
   top, so nothing is overwritten.
 - Templates are text with placeholders such as `{{mandant.name}}`, which are filled
-  with the client's data. The result is saved as Word or PDF.
+  with the data of the client and the case. The result is saved as Word or PDF.
 - Text is read in the user's browser, scans included (Tesseract, German). No document
   leaves for another service. If the window is closed too early, the list says which
   documents can't be searched yet and offers to read them.

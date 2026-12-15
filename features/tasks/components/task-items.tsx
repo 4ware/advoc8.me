@@ -21,7 +21,8 @@ function TaskRow({ task }: { task: Task }) {
         <p className="mt-0.5 text-muted-foreground">
           {formatDate(task.dueOn)}
           {task.dueTime ? `, ${task.dueTime} Uhr` : ""}
-          {task.clientName ? ` · ${task.clientName}` : ""} ·{" "}
+          {task.clientName ? ` · ${task.clientName}` : ""}
+          {task.caseReference ? ` · Akte ${task.caseReference}` : ""} ·{" "}
           {task.assignee ?? "Nicht zugewiesen"}
         </p>
         {close.error ? (
