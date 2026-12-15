@@ -16,11 +16,13 @@
     "auth:generate": "auth generate --config features/auth/lib/auth.cli.ts --output features/auth/lib/auth-schema.ts --yes",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@elysiajs/eden": "^1.4.9",
+    "@elysiajs/openapi": "^1.4.17",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-query-devtools": "^5.108.7",
