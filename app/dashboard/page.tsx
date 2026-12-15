@@ -15,6 +15,6 @@ export default async function DashboardPage() {
     session.session.activeOrganizationId
   )
   return (
-    <Dashboard userName={session.user.name} workspace={workspace} {...getGreeting(new Date())} />
+    <Dashboard user={{ name: session.user.name, email: session.user.email }} workspace={workspace} {...getGreeting(new Date())} />
   )
 }

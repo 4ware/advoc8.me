@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { getGreeting, getInitials } from "./greeting"
+import { getGreeting } from "./greeting"
 
 describe("getGreeting", () => {
   test.each([
@@ -15,9 +15,3 @@ describe("getGreeting", () => {
     expect(getGreeting(new Date("2026-12-13T23:30:00Z")).date).toBe("Montag, 14. Dezember")
   })
 })
-
-test.each([
-  ["Julia Meyer", "JM"],
-  ["Dr. Anna von Berg", "DB"],
-  ["Julia", "J"],
-])("initials of %s", (name, initials) => expect(getInitials(name)).toBe(initials))

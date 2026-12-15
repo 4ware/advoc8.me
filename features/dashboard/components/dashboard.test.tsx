@@ -1,6 +1,6 @@
 import "@/tests/setup"
-import { afterEach, describe, expect, spyOn, test } from "bun:test"
-import { cleanup, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, test } from "bun:test"
+import { cleanup } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { renderWithProviders } from "@/tests/render"
 import { Dashboard } from "./dashboard"
@@ -11,7 +11,7 @@ afterEach(cleanup)
 const renderDashboard = () =>
   renderWithProviders(
     <Dashboard
-      userName="Julia Meyer"
+      user={{ name: "Julia Meyer", email: "julia@advoc8.test" }}
       workspace={{ name: "Kanzlei Westend", role: "owner" }}
       greeting="Guten Morgen"
       date="Montag, 14. Dezember"
@@ -41,13 +41,9 @@ describe("Dashboard", () => {
     expect(queryByText("Aktive Akten")).not.toBeInTheDocument()
   })
 
-  test("logs out", async () => {
-    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async () =>
-      Response.json({ success: true })) as unknown as typeof fetch)
-    const user = userEvent.setup()
-    const { getByRole, router } = renderDashboard()
-    await user.click(getByRole("button", { name: "Abmelden" }))
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/login"))
-    fetchSpy.mockRestore()
+  test("offers the user menu and no second logout", () => {
+    const { getByRole, queryByText } = renderDashboard()
+    expect(getByRole("button", { name: "Benutzermenü" })).toHaveTextContent("JM")
+    expect(queryByText("Abmelden")).not.toBeInTheDocument()
   })
 })

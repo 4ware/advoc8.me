@@ -4,7 +4,7 @@ import * as React from "react"
 import { EyeIcon, EyeOffIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { FormField } from "@/features/auth/components/form-field"
+import { FormField } from "@/components/form/form-field"
 
 /** Password input with a button that shows the password as plain text. */
 export function PasswordField({

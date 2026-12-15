@@ -3,17 +3,17 @@
 import { revalidateLogic } from "@tanstack/react-form"
 import { useRouter } from "next/navigation"
 import { AuthCard } from "@/features/auth/components/auth-card"
-import { FormMessage } from "@/features/auth/components/form-message"
-import { TextLink } from "@/features/auth/components/text-link"
-import { useAuthForm } from "@/features/auth/hooks/use-auth-form"
+import { FormMessage } from "@/components/form/form-message"
+import { TextLink } from "@/components/text-link"
+import { useAppForm } from "@/hooks/use-app-form"
 import { useLogin } from "@/features/auth/hooks/use-auth-mutations"
 import { getErrorMessage } from "@/features/auth/lib/auth-error"
 import { loginSchema } from "@/features/auth/types/auth"
 
-export function LoginForm({ passwordReset = false }: { passwordReset?: boolean }) {
+export function LoginForm({ notice }: { notice?: string }) {
   const router = useRouter()
   const login = useLogin()
-  const form = useAuthForm({
+  const form = useAppForm({
     defaultValues: { email: "", password: "" },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: loginSchema },
@@ -45,10 +45,8 @@ export function LoginForm({ passwordReset = false }: { passwordReset?: boolean }
           void form.handleSubmit()
         }}
       >
-        {passwordReset && !login.error ? (
-          <FormMessage tone="success">
-            Ihr Passwort wurde geändert. Sie können sich jetzt anmelden.
-          </FormMessage>
+        {notice && !login.error ? (
+          <FormMessage tone="success">{notice}</FormMessage>
         ) : null}
         {login.error ? <FormMessage>{getErrorMessage(login.error)}</FormMessage> : null}
         <form.AppField name="email">

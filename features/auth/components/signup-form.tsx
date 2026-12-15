@@ -3,16 +3,16 @@
 import { revalidateLogic } from "@tanstack/react-form"
 import { AuthCard } from "@/features/auth/components/auth-card"
 import { CheckInbox } from "@/features/auth/components/check-inbox"
-import { FormMessage } from "@/features/auth/components/form-message"
-import { TextLink } from "@/features/auth/components/text-link"
-import { useAuthForm } from "@/features/auth/hooks/use-auth-form"
+import { FormMessage } from "@/components/form/form-message"
+import { TextLink } from "@/components/text-link"
+import { useAppForm } from "@/hooks/use-app-form"
 import { useSignup } from "@/features/auth/hooks/use-auth-mutations"
 import { getErrorMessage } from "@/features/auth/lib/auth-error"
 import { signupSchema } from "@/features/auth/types/auth"
 
 export function SignupForm() {
   const signup = useSignup()
-  const form = useAuthForm({
+  const form = useAppForm({
     defaultValues: {
       organizationName: "",
       name: "",

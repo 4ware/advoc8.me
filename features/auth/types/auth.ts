@@ -9,6 +9,12 @@ export const organizationNameSchema = z
   .min(2, { error: "Bitte geben Sie den Kanzleinamen ein." })
   .max(100, { error: "Der Kanzleiname darf höchstens 100 Zeichen lang sein." })
 
+export const userNameSchema = z
+  .string()
+  .trim()
+  .min(2, { error: "Bitte geben Sie Ihren Namen ein." })
+  .max(100, { error: "Der Name darf höchstens 100 Zeichen lang sein." })
+
 const emailSchema = z
   .string()
   .trim()
@@ -49,11 +55,7 @@ const passwordMismatch = {
 export const signupSchema = z
   .object({
     organizationName: organizationNameSchema,
-    name: z
-      .string()
-      .trim()
-      .min(2, { error: "Bitte geben Sie Ihren Namen ein." })
-      .max(100, { error: "Der Name darf höchstens 100 Zeichen lang sein." }),
+    name: userNameSchema,
     email: emailSchema,
     ...newPasswordFields,
   })
@@ -65,7 +67,23 @@ export const resetPasswordSchema = z
   .object(newPasswordFields)
   .refine(passwordsMatch, passwordMismatch)
 
+export const userNameFormSchema = z.object({ name: userNameSchema })
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1, { error: "Bitte geben Sie Ihr aktuelles Passwort ein." }),
+    ...newPasswordFields,
+  })
+  .refine(passwordsMatch, passwordMismatch)
+
 export type LoginValues = z.infer<typeof loginSchema>
 export type SignupValues = z.infer<typeof signupSchema>
 export type EmailOnlyValues = z.infer<typeof emailOnlySchema>
 export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>
+export type UserNameValues = z.infer<typeof userNameFormSchema>
+export type ChangePasswordValues = z.infer<typeof changePasswordSchema>
+
+/** Where the two links of an email change lead, as `?email=` on `/profile`. */
+export type EmailChangeStep = "confirmed" | "changed"

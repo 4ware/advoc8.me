@@ -2,8 +2,8 @@
 
 import { Button } from "@/components/ui/button"
 import { AuthCard } from "@/features/auth/components/auth-card"
-import { FormMessage } from "@/features/auth/components/form-message"
-import { TextLink } from "@/features/auth/components/text-link"
+import { FormMessage } from "@/components/form/form-message"
+import { TextLink } from "@/components/text-link"
 import { useResendVerification } from "@/features/auth/hooks/use-auth-mutations"
 import { getErrorMessage } from "@/features/auth/lib/auth-error"
 

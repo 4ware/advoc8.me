@@ -2,7 +2,7 @@
 
 import type * as React from "react"
 import { Input } from "@/components/ui/input"
-import { FormField } from "@/features/auth/components/form-field"
+import { FormField } from "@/components/form/form-field"
 
 export function TextField({
   label,
