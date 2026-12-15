@@ -64,6 +64,13 @@ await sendEmail({
 - Tests never send email. They capture it in `sentEmails` from `@/tests/email`.
   Reserved domains such as `@advoc8.test` are never sent to.
 
+## API
+
+API routes are [Elysia](https://elysiajs.com) plugins, mounted in `lib/server.ts`.
+While developing, the API reference is at http://localhost:3000/api/openapi and the
+OpenAPI document at `/api/openapi/json`. Both are off in production. The Better Auth
+endpoints under `/api/auth` are not listed.
+
 ## Database
 
 Postgres on [Neon](https://neon.com), accessed with
@@ -71,6 +78,8 @@ Postgres on [Neon](https://neon.com), accessed with
 
 1. Set `DATABASE_URL` in `.env`.
 2. Run `bun run db:migrate`.
+3. Optional: browse and edit the data with `bun run db:studio`, then open
+   https://local.drizzle.studio. It changes the database from `.env` directly.
 
 Tables are defined in `features/<feature-name>/lib/<name>-schema.ts` and exported
 from `lib/db/schema.ts`. After changing one, run `bun run db:generate --name <change>`

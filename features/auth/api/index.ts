@@ -9,8 +9,9 @@ export const createAuthApi = (resolveAuth: () => Pick<Auth, "handler">) =>
   new Elysia({ name: "auth" }).all(
     "/auth/*",
     ({ request }) => resolveAuth().handler(request),
-    // Better Auth reads the request body itself.
-    { parse: "none" }
+    // Better Auth reads the request body itself. Hidden from the OpenAPI
+    // document, where a catch-all route would say nothing useful.
+    { parse: "none", detail: { hide: true } }
   )
 
 export const authApi = createAuthApi(getAuth)

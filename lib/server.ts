@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia'
 import { z } from 'zod'
 import { authApi } from '@/features/auth/api'
+import { createOpenApi } from '@/lib/openapi'
 
 /**
  * Central API server.
@@ -29,6 +30,7 @@ export const healthResponseSchema = z.object({
 export type HealthResponse = z.infer<typeof healthResponseSchema>
 
 const app = new Elysia({ prefix: '/api' })
+  .use(createOpenApi())
   // Feature plugins go here.
   .use(authApi)
   .get(
@@ -37,7 +39,10 @@ const app = new Elysia({ prefix: '/api' })
       status: 'ok',
       uptime: process.uptime(),
     }),
-    { response: healthResponseSchema },
+    {
+      response: healthResponseSchema,
+      detail: { summary: 'Health check', tags: ['System'] },
+    },
   )
 
 export type App = typeof app

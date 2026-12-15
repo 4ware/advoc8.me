@@ -32,6 +32,7 @@ All API routes use [Elysia](https://elysiajs.com). Never create per-endpoint Nex
 - Each feature exports an Elysia plugin from `features/<feature-name>/api/index.ts`.
 - Plugins are mounted on the central instance in `lib/server.ts` (prefix `/api`) with `.use()`.
 - The only Next.js API file is the catch-all mount `app/api/[[...slugs]]/route.ts`, which delegates to the Elysia app (`app.fetch`).
+- Give every route a `response` schema and `detail: { summary, tags }`; they feed the OpenAPI reference at `/api/openapi` (`lib/openapi.ts`, off in production).
 - Keep `export type App = typeof app` so the frontend can use an Eden treaty client (`import type { App }`).
 
 # Data fetching: TanStack Query + Eden (project convention)
