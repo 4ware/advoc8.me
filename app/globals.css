@@ -128,4 +128,14 @@
   html {
     @apply font-sans;
     }
+  /* Smooth scrolling for in-page anchors, honoring reduced-motion users.
+     scroll-padding keeps anchored sections clear of the sticky header. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  html {
+    scroll-padding-top: 4rem;
+  }
 }

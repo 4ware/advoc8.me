@@ -1,6 +1,6 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -51,4 +51,5 @@ Always add unit and integration tests for everything you build, plus Playwright 
 - **E2E:** Playwright (`npm run test:e2e`), colocated with the page/route it exercises as `page.e2e.ts`. Playwright is configured to match `*.e2e.ts` only, so `bun test` never picks these up.
 - **DOM test boilerplate:** every test file that renders components must start with `import "@/tests/setup"` (registers happy-dom + jest-dom matchers) **before** importing `@testing-library/*`.
 - **No `screen`:** bun evaluates test-file imports before the DOM is registered, so `screen`'s module-level binding is broken. Use the queries returned by `render()` (`const { getByRole } = render(...)`) or `within(document.body)`.
+- **Explicit cleanup:** RTL auto-cleanup only registers in the first test file under bun. Every DOM test file adds `afterEach(cleanup)` (importing `afterEach` from `bun:test` and `cleanup` from `@testing-library/react`).
 - Scripts: `npm run test` (bun test), `npm run test:watch` (bun test --watch), `npm run test:e2e` (Playwright, auto-starts `next dev`), `npm run typecheck`.

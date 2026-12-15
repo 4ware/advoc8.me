@@ -1,6 +1,9 @@
 import "@/tests/setup"
-import { describe, expect, test } from "bun:test"
-import { render } from "@testing-library/react"
+import { afterEach, describe, expect, test } from "bun:test"
+import { cleanup, render } from "@testing-library/react"
+
+// bun test does not run RTL auto-cleanup across test files.
+afterEach(cleanup)
 import { Button } from "./button"
 
 // Note: under `bun test`, module-level bindings like `screen` are created
