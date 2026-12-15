@@ -1,7 +1,6 @@
 export type DashboardSection =
   | "overview"
   | "cases"
-  | "calendar"
   | "documents"
 
 export type Workspace = {

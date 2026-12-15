@@ -11,9 +11,11 @@ import { ThemeProvider } from "@/components/theme-provider"
 /** Renders with the providers pages have; import after `@/tests/setup`. */
 export function renderWithProviders(element: ReactElement) {
   const router = { replace: mock(), refresh: mock(), push: mock(), prefetch: mock() }
+  // Without retries, tests see an error at once.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const view = render(
     <AppRouterContext.Provider value={router as unknown as AppRouterInstance}>
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <ThemeProvider>{element}</ThemeProvider>
       </QueryClientProvider>
     </AppRouterContext.Provider>

@@ -81,6 +81,14 @@ Always add unit and integration tests for everything you build, plus Playwright 
 - New tables with client data reference `client` with `onDelete: "cascade"` and appear in `exportClient()`.
 - Emails never contain anything confidential, only a link to the portal or the client.
 
+# Deadlines and tasks (project convention)
+
+- Deadlines, follow-ups, tasks and appointments are one table, `task`, told apart by `kind`. Change them only through `features/tasks/lib/task-service.ts`: it keeps the four-eyes rule and writes the log.
+- Every change calls `logTask()`. Never delete items or log entries; cancel items instead.
+- Days are `YYYY-MM-DD` text; calculate with `lib/day.ts` and get today from `getToday()` (Europe/Berlin), never from `new Date()`.
+- A list or number about deadlines must show when loading failed or the list is cut off, never an all-clear.
+- `sendReminders()` must stay safe to run repeatedly: claim a `task_notice` row before sending, release it on failure.
+
 # Email: Resend (project convention)
 
 All email goes through [Resend](https://resend.com). Never add another provider or SMTP, and never call the Resend SDK directly.

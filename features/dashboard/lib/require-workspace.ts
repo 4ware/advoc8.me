@@ -11,5 +11,9 @@ export async function requireWorkspace() {
     session.session.activeOrganizationId
   )
   if (!workspace) redirect("/dashboard")
-  return { user: { name: session.user.name, email: session.user.email }, workspace }
+  return {
+    userId: session.user.id,
+    user: { name: session.user.name, email: session.user.email },
+    workspace,
+  }
 }

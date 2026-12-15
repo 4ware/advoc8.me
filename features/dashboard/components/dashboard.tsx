@@ -1,10 +1,7 @@
-import {
-  CalendarDaysIcon,
-  FileTextIcon,
-  FolderClosedIcon,
-} from "lucide-react"
+import { FileTextIcon, FolderClosedIcon } from "lucide-react"
 import { DashboardPanel } from "@/features/dashboard/components/dashboard-panel"
 import { DashboardStats } from "@/features/dashboard/components/dashboard-stats"
+import { TodayPanel } from "@/features/dashboard/components/today-panel"
 import { WorkspaceShell } from "@/features/dashboard/components/workspace-shell"
 import { getDashboardSection } from "@/features/dashboard/lib/sections"
 import type {
@@ -49,7 +46,7 @@ export function Dashboard({
           : "Ihre Kanzlei. Klar organisiert."}
       </p>
       <div className="mt-7 flex flex-col gap-5">
-        {isOverview ? <DashboardStats /> : null}
+        {isOverview && workspace ? <DashboardStats /> : null}
         {isOverview || section === "cases" ? (
           <DashboardPanel
             icon={FolderClosedIcon}
@@ -57,13 +54,7 @@ export function Dashboard({
             empty="Noch keine Akten."
           />
         ) : null}
-        {isOverview || section === "calendar" ? (
-          <DashboardPanel
-            icon={CalendarDaysIcon}
-            title="Heute im Blick"
-            empty="Keine Termine oder Fristen für heute."
-          />
-        ) : null}
+        {isOverview && workspace ? <TodayPanel /> : null}
         {section === "documents" ? (
           <DashboardPanel
             icon={FileTextIcon}

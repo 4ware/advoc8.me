@@ -14,6 +14,7 @@
     "email:dev": "email dev --dir features --port 3001",
     "email:test": "bun features/email/scripts/send-test-email.tsx",
     "auth:generate": "auth generate --config features/auth/lib/auth.cli.ts --output features/auth/lib/auth-schema.ts --yes",
+    "tasks:remind": "bun features/tasks/scripts/send-reminders.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",

@@ -11,6 +11,8 @@ import {
   type ClientInput,
   type DataExport,
 } from "@/features/clients/types/client"
+import { listTasks } from "@/features/tasks/lib/task-service"
+import { taskKindLabels, taskStatusLabels } from "@/features/tasks/types/task"
 import type { Database } from "@/lib/db"
 
 /** The client's own details with German names, as they appear in an export. */
@@ -64,6 +66,7 @@ export async function exportClient(
 ): Promise<DataExport> {
   if (!staff.canManage) throw new ClientError("FORBIDDEN")
   const detail = await getClient(db, staff, clientId)
+  const { tasks } = await listTasks(db, staff, { clientId }, Number.MAX_SAFE_INTEGER)
   await logAction(
     db,
     staff,
@@ -88,6 +91,13 @@ export async function exportClient(
         Notizen: contact.notes,
       })),
       Kommunikation: detail.communications.map(describeCommunication),
+      "Fristen und Aufgaben": tasks.map((task) => ({
+        Art: taskKindLabels[task.kind],
+        Bezeichnung: task.title,
+        "Fällig am": task.dueOn,
+        Status: taskStatusLabels[task.status],
+        Notizen: task.notes,
+      })),
       Portalzugänge: detail.portalAccess.map(({ email, acceptedAt }) => ({
         "E-Mail": email,
         "Aktiviert am": acceptedAt ? new Date(acceptedAt).toISOString() : null,
