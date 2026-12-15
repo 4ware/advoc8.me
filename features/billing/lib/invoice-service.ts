@@ -59,19 +59,19 @@ type Reader = Database | Transaction
 const qualified = (column: AnyPgColumn) =>
   sql`${column.table}.${sql.identifier(column.name)}`
 
-const received = sql<number>`coalesce((
+export const received = sql<number>`coalesce((
   select sum(${invoicePayment.amount}) from ${invoicePayment}
   where ${qualified(invoicePayment.invoiceId)} = ${qualified(invoice.id)}
   and ${qualified(invoicePayment.reversedAt)} is null
 ), 0)::float8`
 
 /** Only these can be paid; a settled advance lives on in the final invoice. */
-const isPayable = and(
+export const isPayable = and(
   eq(invoice.status, "issued"),
   sql`${invoice.kind} <> 'cancellation'`,
   isNull(invoice.settledById)
 )
-const open = sql<number>`(case when ${isPayable} then ${invoice.due} - ${received} else 0 end)::float8`
+export const open = sql<number>`(case when ${isPayable} then ${invoice.due} - ${received} else 0 end)::float8`
 const isOverdue = (today: string) => sql<boolean>`(${open} > 0 and ${invoice.dueOn} < ${today})`
 
 const selectInvoices = (db: Reader) =>

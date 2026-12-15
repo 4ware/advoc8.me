@@ -128,6 +128,15 @@ Always add unit and integration tests for everything you build, plus Playwright 
 - In subqueries, name columns with their table (`qualified()`): without a join, Drizzle leaves it out.
 - PDF footers with page numbers are placed with `top`; with `bottom` they vanish. Check PDFs with `readPdf()` from `@/tests/pdf`.
 
+# Controlling (project convention)
+
+- `features/controlling` only reads what billing, cases and tasks have recorded. Its one table, `staff_capacity`, holds weekly hours and internal cost per person.
+- Every route is for owners and admins only (`staff.canManage`); never show these figures, the hours or the cost anywhere else.
+- Take revenue from `selectFees()`: interim and final invoices, less their cancellations. Adding advances would count them twice.
+- A missing cost or working time is `null` and shown as a dash, also in sums. Never treat it as zero.
+- Calculations for page, CSV and PDF are in `lib/figures.ts`, periods in `lib/period.ts`.
+- Save tables with `downloadCsv()` from `lib/csv.ts`; it keeps names from running as formulas.
+
 # Versions (project convention)
 
 - Every change to a client, case, document or task saves a version in the same transaction: `takeSnapshot()` after locking the record, `saveVersion()` at the end, with `null` for a new one. Don't write to `record_version` directly.

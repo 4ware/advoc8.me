@@ -200,6 +200,31 @@ Timer, fee agreement, times and invoices of a case are on its tab `?tab=billing`
 - Invoices are plain PDFs, not e-invoices (XRechnung, ZUGFeRD). Between businesses these
   become mandatory in 2027 or 2028, depending on turnover.
 
+## Controlling
+
+`/controlling` shows owners and admins the figures of the Kanzlei; other members can't open
+it. The tab and the period are in the address (`?tab=revenue&period=quarter`).
+
+| Tab             | Shows                                                                       |
+| --------------- | --------------------------------------------------------------------------- |
+| `revenue`       | Fees and payments by month, client, legal area and responsible person       |
+| `utilization`   | Recorded and billable hours of each person against their weekly hours       |
+| `receivables`   | Open invoices by how long they are overdue, always as of today              |
+| `profitability` | Fees, hours, cost and result by client or case                              |
+| `time`          | Hours per case and what is still to be billed                               |
+| `statistics`    | New and closed cases, durations, days until payment, time by activity       |
+
+- Revenue is the net of interim and final invoices on their issue date, without court fees
+  passed on. Advances count only through the final invoice; until then they are shown apart.
+  A cancellation is deducted on the day it was issued.
+- Weekly hours and the internal cost per hour are set on the `utilization` tab. The cost
+  applies to all times of a person, including old ones. Where it is missing, cost and result
+  show a dash.
+- The working time counts Monday to Friday up to today without national holidays. Vacation,
+  illness and regional holidays are not known to the app.
+- Every table can be saved as a CSV file for German spreadsheets; the PDF report has all
+  figures of the period.
+
 ## Deadlines, tasks and calendar
 
 | Route         | Purpose                                                                  |
