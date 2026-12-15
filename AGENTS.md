@@ -8,6 +8,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+# Git branches (project convention)
+
+Always create a new git branch before starting any work — every feature, chore, or hotfix gets its own branch. Never commit directly to `master`.
+
+- Branch naming: `feature/<slug>`, `chore/<slug>`, `hotfix/<slug>` (e.g. `feature/user-auth`).
+- Branch off the latest `master`.
+
 # Feature folder structure (project convention)
 
 When implementing a new feature, always use feature folders: create a subfolder named after the feature (under `features/<feature-name>/`), and organize its code into subfolders by kind:
