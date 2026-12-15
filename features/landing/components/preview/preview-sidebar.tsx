@@ -32,7 +32,7 @@ export function PreviewSidebar({
   onSectionChange: (section: PreviewSection) => void
 }) {
   return (
-    <aside className="flex w-[139px] shrink-0 flex-col border-r bg-[color-mix(in_srgb,var(--muted)_50%,var(--card))] px-[11px] pt-[19px] pb-3 group-data-expanded/dash:w-[170px] max-[760px]:group-data-expanded/dash:w-[140px]">
+    <aside className="flex w-[139px] shrink-0 flex-col border-r bg-[color-mix(in_srgb,var(--muted)_50%,var(--card))] px-[11px] pt-[19px] pb-3">
       <Logo size="xs" className="pl-1" />
       <div className="mt-[15px] flex items-center gap-[7px] border-y px-1 py-[11px] text-[8px] font-semibold">
         <span aria-hidden="true" className="rounded-[4px] border bg-wash px-[7px] py-1.5">
@@ -55,7 +55,7 @@ export function PreviewSidebar({
               type="button"
               aria-pressed={item === section}
               onClick={() => onSectionChange(item)}
-              className="flex cursor-pointer items-center gap-2 rounded-[4px] px-2 py-[9px] text-left text-[8px] text-muted-foreground outline-none group-data-expanded/dash:p-3 group-data-expanded/dash:text-[11px] focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              className="flex cursor-pointer items-center gap-2 rounded-[4px] px-2 py-[9px] text-left text-[8px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
             >
               <Icon aria-hidden="true" className="size-3.5 shrink-0" />
               {item}

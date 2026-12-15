@@ -33,13 +33,16 @@ describe("LandingHeader", () => {
     expect(getByRole("link", { name: "FAQ" })).toHaveAttribute("href", "#faq")
   })
 
-  test("opens the demo dialog from the CTA", async () => {
-    const user = userEvent.setup()
-    const { getByRole } = renderHeader()
-    await user.click(getByRole("button", { name: "Demo entdecken" }))
-    expect(
-      within(document.body).getByRole("dialog", { name: "Ihre Kanzlei auf einen Blick." })
-    ).toBeInTheDocument()
+  test("links to login and signup in the bar and in the mobile menu", () => {
+    const { getByRole, getAllByRole } = renderHeader()
+    const menu = within(getByRole("navigation", { name: "Hauptnavigation" }))
+    expect(menu.getByRole("link", { name: "Anmelden" })).toHaveAttribute("href", "/login")
+    expect(menu.getByRole("link", { name: "Kanzlei registrieren" })).toHaveAttribute(
+      "href",
+      "/signup"
+    )
+    expect(getAllByRole("link", { name: "Anmelden" })).toHaveLength(2)
+    expect(getByRole("link", { name: "Registrieren" })).toHaveAttribute("href", "/signup")
   })
 
   test("toggles the mobile menu and closes it after navigating", async () => {

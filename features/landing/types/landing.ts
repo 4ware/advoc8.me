@@ -40,4 +40,4 @@ export type PreviewSection =
   | "Dokumente"
 
 /** Dialogs that can be opened from the landing page. */
-export type LandingDialog = "demo" | "source"
+export type LandingDialog = "source"

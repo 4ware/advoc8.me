@@ -26,10 +26,10 @@ export function PreviewSchedule({ className }: { className?: string }) {
               )}
             />
             <div>
-              <p className="text-[7px] font-medium group-data-expanded/dash:text-[10px]">
+              <p className="text-[7px] font-medium">
                 {appointment.title}
               </p>
-              <p className="mt-[3px] text-[5px] text-muted-foreground group-data-expanded/dash:text-[8px]">
+              <p className="mt-[3px] text-[5px] text-muted-foreground">
                 {appointment.context}
               </p>
             </div>

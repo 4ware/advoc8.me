@@ -29,8 +29,10 @@ The landing page lives in `features/landing/` and follows the design of
 - Colors: CSS variables in `app/globals.css`. `--navy` stays navy in both color
   schemes, `--heading` switches to near-white in dark mode.
 - Fonts: DM Sans for text, Manrope for headings (`app/layout.tsx`)
-- Dialogs: `LandingDialogProvider` renders the demo and open source dialogs. Open
-  them with `<DialogButton dialog="demo">` or `<DialogButton dialog="source">`.
+- Calls to action: `<SignupLink>` leads to `/signup`. The header also links to
+  `/login`.
+- Dialogs: `LandingDialogProvider` renders the open source dialog. Open it with
+  `<DialogButton dialog="source">`.
 - Favicon: `app/icon.svg`, with `app/favicon.ico` rendered from it as a fallback
 
 ## Email

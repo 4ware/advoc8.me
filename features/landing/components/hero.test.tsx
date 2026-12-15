@@ -25,9 +25,12 @@ describe("Hero", () => {
     expect(getByText("Für Kanzleien gedacht")).toBeInTheDocument()
   })
 
-  test("offers the demo and links to the open source section", () => {
+  test("links to the signup and the open source section", () => {
     const { getByRole } = renderHero()
-    expect(getByRole("button", { name: "Demo entdecken" })).toBeInTheDocument()
+    expect(getByRole("link", { name: "Kanzlei registrieren" })).toHaveAttribute(
+      "href",
+      "/signup"
+    )
     expect(getByRole("link", { name: "Open Source kennenlernen" })).toHaveAttribute(
       "href",
       "#open-source"

@@ -1,8 +1,8 @@
 import { ArrowRightIcon, ArrowUpRightIcon, CheckIcon } from "lucide-react"
-import { DialogButton } from "@/features/landing/components/dialog-button"
 import { Eyebrow } from "@/features/landing/components/eyebrow"
 import { GithubIcon } from "@/features/landing/components/github-icon"
 import { HeroVisual } from "@/features/landing/components/hero-visual"
+import { SignupLink } from "@/features/landing/components/signup-link"
 import { heroBadges } from "@/features/landing/lib/content"
 
 /** Two-column hero: copy on the left, oversized product preview on the right. */
@@ -26,10 +26,10 @@ export function Hero() {
           Software für Ihre Kanzlei.
         </p>
         <div className="mt-[30px] flex items-center gap-[21px] min-[1440px]:gap-[25px] max-[1100px]:flex-col max-[1100px]:items-start max-[1100px]:gap-[17px] max-[760px]:mt-[25px] max-[760px]:flex-row max-[760px]:items-center max-[760px]:gap-[18px] max-[400px]:gap-3">
-          <DialogButton dialog="demo">
-            Demo entdecken
+          <SignupLink>
+            Kanzlei registrieren
             <ArrowUpRightIcon className="size-[17px]" />
-          </DialogButton>
+          </SignupLink>
           <a
             href="#open-source"
             className="flex items-center gap-2 text-[10px] font-semibold text-heading min-[1440px]:text-[12px] max-[760px]:max-w-[135px] max-[760px]:flex-wrap max-[760px]:gap-[5px] max-[760px]:text-[9px]"

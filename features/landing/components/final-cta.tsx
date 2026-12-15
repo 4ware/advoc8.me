@@ -1,6 +1,6 @@
 import { ArrowUpRightIcon } from "lucide-react"
-import { DialogButton } from "@/features/landing/components/dialog-button"
 import { SectionHeading } from "@/features/landing/components/section-heading"
+import { SignupLink } from "@/features/landing/components/signup-link"
 
 /** "Mehr Zeit für das Wesentliche." — inset wash CTA card. */
 export function FinalCta() {
@@ -21,10 +21,10 @@ export function FinalCta() {
         />
       </div>
       <div>
-        <DialogButton dialog="demo">
-          advoc8.me entdecken
+        <SignupLink>
+          Kanzlei registrieren
           <ArrowUpRightIcon className="size-[18px]" />
-        </DialogButton>
+        </SignupLink>
         <p className="mt-[13px] text-center text-[10px] text-muted-foreground max-[760px]:text-left">
           Ein erster Blick. Eine neue Perspektive.
         </p>

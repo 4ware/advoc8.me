@@ -1,9 +1,9 @@
 import { ArrowRightIcon } from "lucide-react"
 import { DialogDescription } from "@/components/ui/dialog"
-import { DialogButton } from "@/features/landing/components/dialog-button"
 import { GithubIcon } from "@/features/landing/components/github-icon"
+import { SignupLink } from "@/features/landing/components/signup-link"
 
-/** Body of the open source dialog, leading on to the product preview. */
+/** Body of the open source dialog, leading on to the signup. */
 export function SourceDialogContent() {
   return (
     <div className="pt-[26px]">
@@ -14,13 +14,12 @@ export function SourceDialogContent() {
         ergänzt.
       </DialogDescription>
       <p className="mb-[15px] text-[14px] leading-[1.8] text-muted-foreground">
-        Bis dahin entdecken Sie unsere Idee für einen übersichtlichen
-        Kanzleialltag in der Produktvorschau.
+        Ihre Kanzlei können Sie schon jetzt registrieren.
       </p>
-      <DialogButton dialog="demo" className="mt-2.5">
-        Produktvorschau ansehen
+      <SignupLink className="mt-2.5">
+        Kanzlei registrieren
         <ArrowRightIcon className="size-4" />
-      </DialogButton>
+      </SignupLink>
     </div>
   )
 }

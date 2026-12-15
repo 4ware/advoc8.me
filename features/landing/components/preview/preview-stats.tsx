@@ -11,11 +11,11 @@ export function PreviewStats() {
         const Icon = statIcons[index] ?? FolderClosedIcon
         return (
           <div key={stat.label} className="rounded-[5px] border p-2.5">
-            <div className="flex items-center justify-between text-[7px] text-muted-foreground group-data-expanded/dash:text-[10px]">
+            <div className="flex items-center justify-between text-[7px] text-muted-foreground">
               <span>{stat.label}</span>
               <Icon aria-hidden="true" className="size-[13px] shrink-0" />
             </div>
-            <p className="my-[5px] text-[24px] leading-none font-semibold tracking-[-1px] group-data-expanded/dash:text-[30px]">
+            <p className="my-[5px] text-[24px] leading-none font-semibold tracking-[-1px]">
               {stat.value}
             </p>
             <p className="flex items-center gap-[3px] text-[6px] leading-[13.5px] text-muted-foreground">

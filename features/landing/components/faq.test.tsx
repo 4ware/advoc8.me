@@ -21,7 +21,7 @@ describe("Faq", () => {
     const { getByRole, queryByText } = render(<Faq />)
 
     expect(
-      queryByText("Über „Demo entdecken“ können Sie die illustrative Produktvorschau")
+      queryByText(/Über „Kanzlei registrieren“/)
     ).not.toBeInTheDocument()
 
     await user.click(getByRole("button", { name: "Kann ich die Software schon ausprobieren?" }))
@@ -29,5 +29,6 @@ describe("Faq", () => {
     expect(
       getByRole("region", { name: "Kann ich die Software schon ausprobieren?" })
     ).toBeVisible()
+    expect(queryByText(/Über „Kanzlei registrieren“/)).toBeVisible()
   })
 })
