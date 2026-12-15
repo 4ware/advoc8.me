@@ -32,6 +32,8 @@ import {
   type UploadVersionValues,
 } from "@/features/documents/types/document"
 import { notifyPortalUsers } from "@/features/portal/lib/portal-service"
+import { takeSnapshot } from "@/features/versions/lib/snapshot"
+import { saveVersion } from "@/features/versions/lib/version-service"
 import type { Database } from "@/lib/db"
 import { client, document, documentVersion, invoice, legalCase, organization } from "@/lib/db/schema"
 import { getStorage } from "@/lib/storage"
@@ -363,6 +365,7 @@ export function createDocument(
         .values({ ...version, documentId: created.id, number: 1, fileKey, createdBy: staff.name })
       await keepFile(tx, fileKey)
       await logDocument(tx, staff, { ...place, title }, "document-added")
+      await saveVersion(tx, staff, "document", created.id, null)
       await afterSave?.(tx, created.id)
       return { id: created.id, version: 1, fileType: version.fileType }
     })
@@ -378,6 +381,7 @@ function addVersion(
   return withStoredFile(db, staff.organizationId, data, (fileKey) =>
     db.transaction(async (tx) => {
       const current = await lockDocument(tx, staff, documentId)
+      const before = await takeSnapshot(tx, "document", documentId)
       await refuseInvoice(tx, documentId)
       const number = current.currentVersion + 1
       await tx
@@ -389,6 +393,7 @@ function addVersion(
         .set({ currentVersion: number, updatedAt: new Date() })
         .where(eq(document.id, documentId))
       await logDocument(tx, staff, current, "document-changed", `Version ${number}`)
+      await saveVersion(tx, staff, "document", documentId, before)
       return { id: documentId, version: number, fileType: version.fileType }
     })
   )
@@ -517,6 +522,7 @@ async function changeDocument(
   current: DocumentRow,
   next: Pick<DocumentRow, "title" | "category" | "clientId" | "caseId">
 ) {
+  const before = await takeSnapshot(tx, "document", current.id)
   const isMoved = current.clientId !== next.clientId
   const isOtherCase = current.caseId !== next.caseId
   if (isMoved || isOtherCase) {
@@ -555,6 +561,7 @@ async function changeDocument(
     { clientId: null, caseId: next.caseId, title },
     isOtherCase ? "document-added" : "document-changed"
   )
+  await saveVersion(tx, staff, "document", current.id, before)
 }
 
 export function updateDocument(
@@ -596,10 +603,12 @@ export async function deleteDocument(db: Database, staff: Staff, documentId: str
   if (!staff.canManage) throw new DocumentError("FORBIDDEN")
   await db.transaction(async (tx) => {
     const current = await lockDocument(tx, staff, documentId)
+    const before = await takeSnapshot(tx, "document", documentId)
     await refuseInvoice(tx, documentId)
     await discardFiles(tx, { documentId })
     await tx.delete(document).where(eq(document.id, documentId))
     await logDocument(tx, staff, current, "document-deleted")
+    await saveVersion(tx, staff, "document", documentId, before)
   })
   await emptyTrash(db)
 }
@@ -615,12 +624,14 @@ export async function shareDocument(
   const sharedAt = new Date()
   const clientId = await db.transaction(async (tx) => {
     const current = await lockDocument(tx, staff, documentId)
+    const before = await takeSnapshot(tx, "document", documentId)
     if (!current.clientId) throw new DocumentError("NO_CLIENT")
     await tx
       .update(document)
       .set({ sharedVersion: version, sharedAt, sharedBy: staff.name })
       .where(eq(document.id, documentId))
     await logDocument(tx, staff, current, "document-shared", `Version ${version}`)
+    await saveVersion(tx, staff, "document", documentId, before)
     return current.clientId
   })
   if (notify) {
@@ -637,12 +648,14 @@ export async function shareDocument(
 export function unshareDocument(db: Database, staff: Staff, documentId: string) {
   return db.transaction(async (tx) => {
     const current = await lockDocument(tx, staff, documentId)
+    const before = await takeSnapshot(tx, "document", documentId)
     if (!current.sharedVersion) return
     await tx
       .update(document)
       .set({ sharedVersion: null, sharedAt: null, sharedBy: "" })
       .where(eq(document.id, documentId))
     await logDocument(tx, staff, current, "document-unshared")
+    await saveVersion(tx, staff, "document", documentId, before)
   })
 }
 

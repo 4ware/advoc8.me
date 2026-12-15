@@ -22,6 +22,8 @@ import {
 import { useClient } from "@/features/clients/hooks/use-clients"
 import { getClientErrorMessage } from "@/features/clients/lib/client-error"
 import { clientTabs, type ClientTab } from "@/features/clients/lib/tabs"
+import type { ClientDetail } from "@/features/clients/types/client"
+import { VersionList } from "@/features/versions/components/version-list"
 
 const tabContents = {
   data: ClientMasterData,
@@ -33,6 +35,9 @@ const tabContents = {
   documents: ClientDocuments,
   conflicts: ClientConflicts,
   portal: ClientPortal,
+  versions: ({ client }: { client: ClientDetail }) => (
+    <VersionList entity="client" entityId={client.id} />
+  ),
   privacy: ClientPrivacy,
 }
 

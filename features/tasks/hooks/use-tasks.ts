@@ -9,6 +9,7 @@ import type {
   TaskQuery,
   UpdateTaskValues,
 } from "@/features/tasks/types/task"
+import { versionsKey } from "@/features/versions/lib/query-key"
 import { api } from "@/lib/api"
 
 const tasksKey = ["tasks"]
@@ -66,6 +67,7 @@ function useTaskMutation<T, R>(mutationFn: (values: T) => Promise<R>) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: tasksKey }),
         queryClient.invalidateQueries({ queryKey: casesKey }),
+        queryClient.invalidateQueries({ queryKey: versionsKey }),
       ]),
   })
 }

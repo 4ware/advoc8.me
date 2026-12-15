@@ -8,6 +8,8 @@ import {
 import { ClientError } from "@/features/clients/lib/client-error"
 import { findConflicts, type KnownName } from "@/features/clients/lib/conflict-match"
 import type { ConflictDecision, ConflictSearch } from "@/features/clients/types/client"
+import { takeSnapshot } from "@/features/versions/lib/snapshot"
+import { saveVersion } from "@/features/versions/lib/version-service"
 import type { Database } from "@/lib/db"
 import {
   caseParty,
@@ -96,9 +98,12 @@ export async function recordConflictCheck(
 }
 
 export function runConflictCheck(db: Database, staff: Staff, clientId: string) {
-  return db.transaction(async (tx) =>
-    recordConflictCheck(tx, staff, await lockClient(tx, staff, clientId))
-  )
+  return db.transaction(async (tx) => {
+    const target = await lockClient(tx, staff, clientId)
+    const before = await takeSnapshot(tx, "client", target.id)
+    await recordConflictCheck(tx, staff, target)
+    await saveVersion(tx, staff, "client", target.id, before)
+  })
 }
 
 export function decideConflict(
@@ -109,6 +114,7 @@ export function decideConflict(
 ) {
   return db.transaction(async (tx) => {
     const target = await lockClient(tx, staff, clientId)
+    const before = await takeSnapshot(tx, "client", target.id)
     const [latest] = await tx
       .select({ id: clientConflictCheck.id })
       .from(clientConflictCheck)
@@ -122,6 +128,7 @@ export function decideConflict(
       .where(eq(clientConflictCheck.id, latest.id))
     await tx.update(client).set({ conflictStatus: result }).where(eq(client.id, target.id))
     await logAction(tx, staff, target, "conflict-decided")
+    await saveVersion(tx, staff, "client", target.id, before)
   })
 }
 

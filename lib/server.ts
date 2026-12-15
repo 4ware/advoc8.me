@@ -9,6 +9,7 @@ import { organizationApi } from '@/features/organization/api'
 import { portalApi } from '@/features/portal/api'
 import { reminderApi, taskApi } from '@/features/tasks/api'
 import { teamApi } from '@/features/team/api'
+import { versionApi } from '@/features/versions/api'
 import { createOpenApi } from '@/lib/openapi'
 
 /**
@@ -51,6 +52,7 @@ const app = new Elysia({ prefix: '/api' })
   .use(reminderApi)
   .use(billingApi)
   .use(organizationApi)
+  .use(versionApi)
   .get(
     '/health',
     (): HealthResponse => ({

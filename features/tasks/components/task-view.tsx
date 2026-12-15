@@ -22,6 +22,7 @@ import {
   taskStatusLabels,
   type Task,
 } from "@/features/tasks/types/task"
+import { VersionList } from "@/features/versions/components/version-list"
 import { formatDate, formatDateTime } from "@/lib/format-date"
 
 /** The second pair of eyes on a deadline. */
@@ -162,6 +163,7 @@ export function TaskView({ taskId }: { taskId: string }) {
         <Panel title="Protokoll">
           <TaskLogList entries={log} />
         </Panel>
+        <VersionList entity="task" entityId={task.id} />
       </div>
     </>
   )

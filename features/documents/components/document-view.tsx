@@ -17,6 +17,7 @@ import { VersionPanel } from "@/features/documents/components/version-panel"
 import { useDeleteDocument, useDocument } from "@/features/documents/hooks/use-documents"
 import { getDocumentErrorMessage } from "@/features/documents/lib/document-error"
 import { documentCategoryLabels, type DocumentDetail } from "@/features/documents/types/document"
+import { VersionList } from "@/features/versions/components/version-list"
 
 function DeleteDocument({ document }: { document: DocumentDetail }) {
   const router = useRouter()
@@ -29,7 +30,7 @@ function DeleteDocument({ document }: { document: DocumentDetail }) {
       </Button>
       <ConfirmDialog
         title="Dokument löschen?"
-        description="Alle Versionen werden endgültig gelöscht. Bitte beachten Sie die Aufbewahrungspflicht für Handakten (§ 50 BRAO)."
+        description="Die Datei wird mit allen Versionen endgültig gelöscht. Unter „Änderungen“ bleiben Bezeichnung und Dateiname erhalten. Bitte beachten Sie die Aufbewahrungspflicht für Handakten (§ 50 BRAO)."
         confirmLabel="Endgültig löschen"
         error={remove.error ? getDocumentErrorMessage(remove.error) : undefined}
         isPending={remove.isPending}
@@ -104,6 +105,7 @@ export function DocumentView({ documentId }: { documentId: string }) {
         ) : null}
         <SharePanel document={data} />
         <DocumentDetailsForm document={data} />
+        <VersionList entity="document" entityId={data.id} />
       </div>
     </>
   )

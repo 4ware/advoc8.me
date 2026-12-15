@@ -121,6 +121,13 @@ Always add unit and integration tests for everything you build, plus Playwright 
 - In subqueries, name columns with their table (`qualified()`): without a join, Drizzle leaves it out.
 - PDF footers with page numbers are placed with `top`; with `bottom` they vanish. Check PDFs with `readPdf()` from `@/tests/pdf`.
 
+# Versions (project convention)
+
+- Every change to a client, case, document or task saves a version in the same transaction: `takeSnapshot()` after locking the record, `saveVersion()` at the end, with `null` for a new one. Don't write to `record_version` directly.
+- A new column or list on these records also goes into `features/versions/lib/snapshot.ts` and `versionFieldLabels`, otherwise its changes are lost.
+- Values are readable German text as it was at the time. Name clients only by number, because a record may outlive them.
+- Versions are never changed, and deleted only with their client. Fields with other people's data are left out of `exportClient()` (`thirdPartyFields`).
+
 # Email: Resend (project convention)
 
 All email goes through [Resend](https://resend.com). Never add another provider or SMTP, and never call the Resend SDK directly.

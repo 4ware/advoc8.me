@@ -58,6 +58,7 @@ function serve(answers: Record<string, unknown>) {
     const method = init?.method ?? "GET"
     const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined
     calls.push({ method, path, search: url.search, body })
+    if (path === "/api/versions") return Response.json({ versions: [], hasMore: false })
     const answer = all[`${method} ${path}`] ?? all[path] ?? { ok: true }
     return answer instanceof Response ? answer.clone() : Response.json(answer)
   }) as never)

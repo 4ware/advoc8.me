@@ -19,6 +19,8 @@ import {
   type UpdateTaskValues,
 } from "@/features/tasks/types/task"
 import { addDays } from "@/lib/day"
+import { takeSnapshot } from "@/features/versions/lib/snapshot"
+import { saveVersion } from "@/features/versions/lib/version-service"
 import type { Database } from "@/lib/db"
 import { client, legalCase, member, task, taskLog, user } from "@/lib/db/schema"
 import { formatDate } from "@/lib/format-date"
@@ -348,6 +350,7 @@ export function createTask(db: Database, staff: Staff, input: TaskInput) {
     const due = `Fällig am ${formatDate(input.dueOn)}`
     await logTask(tx, created.id, staff.name, "created", due)
     await logInCase(tx, staff, columns, "task-added", due)
+    await saveVersion(tx, staff, "task", created.id, null)
     return created
   })
 }
@@ -371,6 +374,7 @@ export function updateTask(
 ) {
   return db.transaction(async (tx) => {
     const current = await lockTask(tx, staff, taskId)
+    const before = await takeSnapshot(tx, "task", current.id)
     if (current.status !== "open") throw new TaskError("INVALID_STATUS")
     // A deadline can't turn into something with fewer rules.
     if (input.kind !== current.kind) throw new TaskError("INVALID_STATUS")
@@ -430,12 +434,14 @@ export function updateTask(
     if (changes.length) {
       await logTask(tx, current.id, staff.name, "updated", changes.join(". "))
     }
+    await saveVersion(tx, staff, "task", current.id, before)
   })
 }
 
 export function verifyTask(db: Database, staff: Staff, taskId: string, dueOn: string) {
   return db.transaction(async (tx) => {
     const current = await lockTask(tx, staff, taskId)
+    const before = await takeSnapshot(tx, "task", current.id)
     if (current.kind !== "deadline" || current.status !== "open" || current.verifiedAt) {
       throw new TaskError("INVALID_STATUS")
     }
@@ -448,6 +454,7 @@ export function verifyTask(db: Database, staff: Staff, taskId: string, dueOn: st
       .set({ verifiedBy: staff.name, verifiedAt: new Date() })
       .where(eq(task.id, current.id))
     await logTask(tx, current.id, staff.name, "verified", `Fristende ${formatDate(dueOn)}`)
+    await saveVersion(tx, staff, "task", current.id, before)
   })
 }
 
@@ -460,6 +467,7 @@ export function closeTask(
 ) {
   return db.transaction(async (tx) => {
     const current = await lockTask(tx, staff, taskId)
+    const before = await takeSnapshot(tx, "task", current.id)
     if (current.status !== "open") throw new TaskError("INVALID_STATUS")
     if (current.kind === "deadline" && !note) throw new TaskError("NOTE_REQUIRED")
     await tx
@@ -468,12 +476,14 @@ export function closeTask(
       .where(eq(task.id, current.id))
     await logTask(tx, current.id, staff.name, status, note)
     await logInCase(tx, staff, current, status === "done" ? "task-done" : "task-cancelled", note)
+    await saveVersion(tx, staff, "task", current.id, before)
   })
 }
 
 export function reopenTask(db: Database, staff: Staff, taskId: string) {
   return db.transaction(async (tx) => {
     const current = await lockTask(tx, staff, taskId)
+    const before = await takeSnapshot(tx, "task", current.id)
     if (current.status === "open") throw new TaskError("INVALID_STATUS")
     await checkCase(tx, staff, current)
     await tx
@@ -482,5 +492,6 @@ export function reopenTask(db: Database, staff: Staff, taskId: string) {
       .where(eq(task.id, current.id))
     await logTask(tx, current.id, staff.name, "reopened")
     await logInCase(tx, staff, current, "task-reopened")
+    await saveVersion(tx, staff, "task", current.id, before)
   })
 }

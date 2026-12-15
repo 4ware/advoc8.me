@@ -3,6 +3,7 @@ import {
   Clock3Icon,
   FileTextIcon,
   FolderClosedIcon,
+  HistoryIcon,
   LayoutDashboardIcon,
   ListChecksIcon,
   ReceiptTextIcon,
@@ -19,4 +20,5 @@ export const workspaceNavigation = [
   { id: "calendar", label: "Kalender", href: "/calendar", icon: CalendarDaysIcon },
   { id: "times", label: "Zeiten", href: "/times", icon: Clock3Icon },
   { id: "billing", label: "Abrechnung", href: "/billing", icon: ReceiptTextIcon },
+  { id: "versions", label: "Änderungen", href: "/versions", icon: HistoryIcon },
 ]

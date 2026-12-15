@@ -6,6 +6,7 @@ import { casesKey } from "@/features/cases/lib/query-key"
 import { documentsKey, useReadTexts } from "@/features/documents/hooks/use-documents"
 import { createUploader, type UploadMeta } from "@/features/documents/lib/uploader"
 import { savedSchema } from "@/features/documents/types/document"
+import { versionsKey } from "@/features/versions/lib/query-key"
 
 /**
  * Uploads through Uppy instead of Eden, because `fetch` reports no progress.
@@ -20,6 +21,7 @@ export function useUploader(options: { endpoint: string; meta: UploadMeta; maxFi
       onSaved: (body) => {
         void queryClient.invalidateQueries({ queryKey: documentsKey })
         void queryClient.invalidateQueries({ queryKey: casesKey })
+        void queryClient.invalidateQueries({ queryKey: versionsKey })
         const saved = savedSchema.safeParse(body)
         if (saved.success) read([saved.data])
       },

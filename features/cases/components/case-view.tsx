@@ -16,8 +16,9 @@ import { CaseTasks } from "@/features/cases/components/case-tasks"
 import { useCase } from "@/features/cases/hooks/use-cases"
 import { getCaseErrorMessage } from "@/features/cases/lib/case-error"
 import { caseTabs, type CaseTab } from "@/features/cases/lib/tabs"
-import { legalAreaLabels } from "@/features/cases/types/case"
+import { legalAreaLabels, type CaseDetail } from "@/features/cases/types/case"
 import { ConflictStatusBadge } from "@/features/clients/components/status-badges"
+import { VersionList } from "@/features/versions/components/version-list"
 import { formatDate } from "@/lib/format-date"
 
 const tabContents = {
@@ -28,6 +29,7 @@ const tabContents = {
   billing: CaseBilling,
   notes: CaseNotes,
   history: CaseHistory,
+  versions: ({ item }: { item: CaseDetail }) => <VersionList entity="case" entityId={item.id} />,
 }
 
 /** Everything about one case, split into sections with their own address. */
