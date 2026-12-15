@@ -17,7 +17,12 @@ test("returns only a Kanzlei the user belongs to", async () => {
     .insert(member)
     .values({ id: "m1", userId: "u1", organizationId: "o1", role: "owner", createdAt })
 
-  expect(await getWorkspace("u1", "o1", db)).toEqual({ name: "Westend", role: "owner" })
+  expect(await getWorkspace("u1", "o1", db)).toEqual({
+    id: "o1",
+    name: "Westend",
+    role: "owner",
+    canManageTeam: true,
+  })
   expect(await getWorkspace("u2", "o1", db)).toBeNull()
   expect(await getWorkspace("u1", null, db)).toBeNull()
 })

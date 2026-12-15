@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia'
 import { z } from 'zod'
 import { authApi } from '@/features/auth/api'
+import { teamApi } from '@/features/team/api'
 import { createOpenApi } from '@/lib/openapi'
 
 /**
@@ -33,6 +34,7 @@ const app = new Elysia({ prefix: '/api' })
   .use(createOpenApi())
   // Feature plugins go here.
   .use(authApi)
+  .use(teamApi)
   .get(
     '/health',
     (): HealthResponse => ({

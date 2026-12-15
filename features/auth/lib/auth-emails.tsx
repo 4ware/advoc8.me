@@ -8,7 +8,7 @@ import VerifyEmail from "@/features/auth/emails/verify-email"
 import type { EmailChangeStep } from "@/features/auth/types/auth"
 import { sendEmail } from "@/lib/email/send-email"
 
-type Recipient = { id: string; name: string; email: string }
+type Recipient = { id: string; name: string; email: string; emailVerified?: boolean }
 
 /** Lifetime of verification and reset links; the email texts say one hour. */
 export const LINK_LIFETIME_SECONDS = 60 * 60
@@ -73,6 +73,8 @@ export async function sendVerificationEmail(user: Recipient, url: string, token:
     })
     return
   }
+  // Invited users already proved their address by opening the invitation.
+  if (user.emailVerified) return
   await sendEmail({
     to: user.email,
     subject: "Bestätigen Sie Ihre E-Mail-Adresse",

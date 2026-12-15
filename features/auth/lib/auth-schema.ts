@@ -20,6 +20,7 @@ export const user = pgTable("user", {
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
+  isAdmin: boolean("is_admin").default(false).notNull(),
 });
 
 export const session = pgTable(
@@ -103,6 +104,9 @@ export const member = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     role: text("role").default("member").notNull(),
     createdAt: timestamp("created_at").notNull(),
+    position: text("position", { enum: ["lawyer", "employee", "trainee"] })
+      .default("employee")
+      .notNull(),
   },
   (table) => [
     index("member_organizationId_idx").on(table.organizationId),
@@ -125,6 +129,9 @@ export const invitation = pgTable(
     inviterId: text("inviter_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    position: text("position", { enum: ["lawyer", "employee", "trainee"] })
+      .default("employee")
+      .notNull(),
   },
   (table) => [
     index("invitation_organizationId_idx").on(table.organizationId),

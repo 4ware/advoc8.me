@@ -2,8 +2,9 @@ import nextEnv from "@next/env"
 import type { Page } from "@playwright/test"
 import { createEmailVerificationToken } from "better-auth/api"
 import { desc, eq, inArray } from "drizzle-orm"
+import { invitationUrl } from "@/features/team/lib/send-invitation-email"
 import { getDb } from "@/lib/db"
-import { member, organization, user, verification } from "@/lib/db/schema"
+import { invitation, member, organization, user, verification } from "@/lib/db/schema"
 
 // The tests need the dev server's database and secret to build the links that
 // would arrive by email: `@advoc8.test` addresses never receive any.
@@ -53,6 +54,12 @@ export async function emailChangeLink(
   )
   const callbackURL = encodeURIComponent(`/profile?email=${step}`)
   return `/api/auth/verify-email?token=${token}&callbackURL=${callbackURL}`
+}
+
+/** The link from the invitation email. */
+export async function invitationLink(email: string) {
+  const [row] = await getDb().select().from(invitation).where(eq(invitation.email, email))
+  return invitationUrl(process.env.BETTER_AUTH_URL!, process.env.BETTER_AUTH_SECRET!, row.id)
 }
 
 export async function resetLink(email: string) {

@@ -15,7 +15,7 @@ export const userNameSchema = z
   .min(2, { error: "Bitte geben Sie Ihren Namen ein." })
   .max(100, { error: "Der Name darf höchstens 100 Zeichen lang sein." })
 
-const emailSchema = z
+export const emailSchema = z
   .string()
   .trim()
   .pipe(z.email({ error: "Bitte geben Sie eine gültige E-Mail-Adresse ein." }))
@@ -61,6 +61,11 @@ export const signupSchema = z
   })
   .refine(passwordsMatch, passwordMismatch)
 
+/** Signup through an invitation: the Kanzlei and the email address are given. */
+export const joinSchema = z
+  .object({ name: userNameSchema, ...newPasswordFields })
+  .refine(passwordsMatch, passwordMismatch)
+
 export const emailOnlySchema = z.object({ email: emailSchema })
 
 export const resetPasswordSchema = z
@@ -80,6 +85,7 @@ export const changePasswordSchema = z
 
 export type LoginValues = z.infer<typeof loginSchema>
 export type SignupValues = z.infer<typeof signupSchema>
+export type JoinValues = z.infer<typeof joinSchema>
 export type EmailOnlyValues = z.infer<typeof emailOnlySchema>
 export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>
 export type UserNameValues = z.infer<typeof userNameFormSchema>

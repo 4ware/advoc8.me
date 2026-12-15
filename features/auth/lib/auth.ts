@@ -1,8 +1,9 @@
 import { getCurrentAdapter } from "@better-auth/core/context"
-import { betterAuth } from "better-auth"
+import { betterAuth, type DBFieldAttribute } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { APIError, createAuthMiddleware } from "better-auth/api"
 import { organization } from "better-auth/plugins/organization"
+import { eq } from "drizzle-orm"
 import { after } from "next/server"
 import { z } from "zod"
 import {
@@ -19,21 +20,81 @@ import {
   PASSWORD_MIN_LENGTH,
   userNameSchema,
 } from "@/features/auth/types/auth"
+import { isInvitationToken } from "@/features/team/lib/invitation-token"
+import {
+  INVITATION_LIFETIME_SECONDS,
+  invitationUrl,
+  sendInvitationEmail,
+} from "@/features/team/lib/send-invitation-email"
+import {
+  memberPositions,
+  memberPositionSchema,
+  type MemberPosition,
+} from "@/features/team/types/team"
 import { getDb, type Database } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
 import { parseEnv } from "@/lib/parse-env"
 
 const SIGN_UP_PATH = "/sign-up/email"
 
-function parseOrganizationName(body: unknown) {
-  const result = z.object({ organizationName: organizationNameSchema }).safeParse(body)
+const signupTargetSchema = z.union([
+  z.object({ invitationId: z.string().min(1), invitationToken: z.string().min(1) }),
+  z.object({ organizationName: organizationNameSchema }),
+])
+
+/** A signup either joins a Kanzlei by invitation or founds a new one. */
+function parseSignupTarget(body: unknown) {
+  const result = signupTargetSchema.safeParse(body)
   if (!result.success) {
     throw new APIError("BAD_REQUEST", {
       code: "INVALID_ORGANIZATION_NAME",
       message: "A valid organizationName is required",
     })
   }
-  return result.data.organizationName
+  return result.data
+}
+
+type StoredInvitation = {
+  id: string
+  organizationId: string
+  email: string
+  role: string
+  status: string
+  position: MemberPosition
+  expiresAt: Date
+}
+
+type AuthContext = { context: { adapter: Parameters<typeof getCurrentAdapter>[0]; secret: string } }
+
+/** The invitation a signup refers to, if its link and recipient are right. */
+async function findInvitation(
+  ctx: AuthContext,
+  target: { invitationId: string; invitationToken: string },
+  email: string
+) {
+  const adapter = await getCurrentAdapter(ctx.context.adapter)
+  const invitation = isInvitationToken(
+    ctx.context.secret,
+    target.invitationId,
+    target.invitationToken
+  )
+    ? await adapter.findOne<StoredInvitation>({
+        model: "invitation",
+        where: [{ field: "id", value: target.invitationId }],
+      })
+    : null
+  if (
+    !invitation ||
+    invitation.status !== "pending" ||
+    invitation.expiresAt < new Date() ||
+    invitation.email.toLowerCase() !== email.toLowerCase()
+  ) {
+    throw new APIError("BAD_REQUEST", {
+      code: "INVITATION_NOT_FOUND",
+      message: "The invitation is invalid or expired",
+    })
+  }
+  return invitation
 }
 
 /** Better Auth itself accepts any string, even an empty one. */
@@ -47,8 +108,14 @@ function assertUserName(body: unknown) {
   }
 }
 
+const positionField = {
+  type: [...memberPositions],
+  required: true,
+  defaultValue: "employee",
+} satisfies DBFieldAttribute
+
 export type AuthOptions = {
-  db: Parameters<typeof drizzleAdapter>[0]
+  db: Database
   secret: string
   baseURL: string
   /** Runs work such as sending email after the response; awaited if omitted. */
@@ -84,6 +151,10 @@ export function createAuth({ db, secret, baseURL, runInBackground }: AuthOptions
         sendVerificationEmail(user, url, token),
     },
     user: {
+      additionalFields: {
+        // Never accepted from users; changed through `/api/team` only.
+        isAdmin: { type: "boolean", required: true, defaultValue: false, input: false },
+      },
       // Two links: first the current address approves, then the new one is
       // verified. An open session alone can't take over the account.
       changeEmail: {
@@ -97,28 +168,130 @@ export function createAuth({ db, secret, baseURL, runInBackground }: AuthOptions
       : undefined,
     // Shared between server instances; active in production only.
     rateLimit: { storage: "database" },
-    plugins: [organization()],
+    plugins: [
+      organization({
+        // Everyone belongs to one Kanzlei, which is created at signup.
+        allowUserToCreateOrganization: false,
+        requireEmailVerificationOnInvitation: true,
+        invitationExpiresIn: INVITATION_LIFETIME_SECONDS,
+        schema: {
+          member: { additionalFields: { position: positionField } },
+          invitation: { additionalFields: { position: positionField } },
+        },
+        sendInvitationEmail: ({ invitation, inviter, organization }) =>
+          sendInvitationEmail({
+            invitation: {
+              id: invitation.id,
+              email: invitation.email,
+              expiresAt: invitation.expiresAt,
+              position: memberPositionSchema.parse(
+                (invitation as { position?: unknown }).position
+              ),
+            },
+            inviterName: inviter.user.name,
+            organizationName: organization.name,
+            url: invitationUrl(baseURL, secret, invitation.id),
+          }),
+        organizationHooks: {
+          beforeAcceptInvitation: async ({ user }) => {
+            const [membership] = await db
+              .select({ id: schema.member.id })
+              .from(schema.member)
+              .where(eq(schema.member.userId, user.id))
+              .limit(1)
+            if (membership) {
+              throw new APIError("BAD_REQUEST", {
+                code: "ALREADY_IN_ORGANIZATION",
+                message: "The user already belongs to an organization",
+              })
+            }
+          },
+          // Better Auth only copies the role to the new member.
+          afterAcceptInvitation: async ({ invitation, member, user }) => {
+            const position = memberPositionSchema.parse(
+              (invitation as { position?: unknown }).position
+            )
+            await db.transaction(async (tx) => {
+              await tx
+                .update(schema.member)
+                .set({ position })
+                .where(eq(schema.member.id, member.id))
+              await tx
+                .update(schema.user)
+                .set({ isAdmin: invitation.role === "admin" })
+                .where(eq(schema.user.id, user.id))
+            })
+          },
+        },
+      }),
+    ],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path === SIGN_UP_PATH) parseOrganizationName(ctx.body)
+        // The team is managed through `/api/team`, which keeps role, `isAdmin`
+        // and position together. Calls from our own server have no request.
+        if (
+          ctx.request &&
+          ctx.path.startsWith("/organization/") &&
+          ctx.path !== "/organization/accept-invitation"
+        ) {
+          throw new APIError("NOT_FOUND")
+        }
+        if (ctx.path === SIGN_UP_PATH) parseSignupTarget(ctx.body)
         if (ctx.path === SIGN_UP_PATH || ctx.path === "/update-user") {
           assertUserName(ctx.body)
         }
       }),
     },
     databaseHooks: {
+      user: {
+        create: {
+          before: async (user, ctx) => {
+            if (ctx?.path !== SIGN_UP_PATH) return
+            const target = parseSignupTarget(ctx.body)
+            if (!("invitationId" in target)) return
+            const invitation = await findInvitation(ctx, target, user.email)
+            // The link was sent to this address, so it needs no second email.
+            return {
+              data: { emailVerified: true, isAdmin: invitation.role === "admin" },
+            }
+          },
+        },
+      },
       account: {
         create: {
           /**
            * Signup stores the password in the same transaction as the user, so
-           * the Kanzlei is created here: if it fails, the user is rolled back
-           * too. `user.create.after` would only run after the commit.
+           * the membership is created here: if it fails, the user is rolled
+           * back too. `user.create.after` would only run after the commit.
            */
           before: async (account, ctx) => {
             if (ctx?.path !== SIGN_UP_PATH) return
-            const name = parseOrganizationName(ctx.body)
+            const target = parseSignupTarget(ctx.body)
             const adapter = await getCurrentAdapter(ctx.context.adapter)
             const createdAt = new Date()
+
+            if ("invitationId" in target) {
+              const { email } = z.object({ email: z.string() }).parse(ctx.body)
+              const invitation = await findInvitation(ctx, target, email)
+              await adapter.update({
+                model: "invitation",
+                where: [{ field: "id", value: invitation.id }],
+                update: { status: "accepted" },
+              })
+              await adapter.create({
+                model: "member",
+                data: {
+                  organizationId: invitation.organizationId,
+                  userId: account.userId,
+                  role: invitation.role,
+                  position: invitation.position,
+                  createdAt,
+                },
+              })
+              return
+            }
+
+            const name = target.organizationName
             const created = await adapter.create<Record<string, unknown>, { id: string }>({
               model: "organization",
               data: { name, slug: createOrganizationSlug(name), createdAt },
@@ -129,6 +302,7 @@ export function createAuth({ db, secret, baseURL, runInBackground }: AuthOptions
                 organizationId: created.id,
                 userId: account.userId,
                 role: "owner",
+                position: "lawyer" satisfies MemberPosition,
                 createdAt,
               },
             })
@@ -184,3 +358,6 @@ export function getAuth(): Auth {
   }
   return current.auth
 }
+
+/** Also signs the links in invitation emails. */
+export const getAuthSecret = () => parseEnv(authEnvSchema).BETTER_AUTH_SECRET

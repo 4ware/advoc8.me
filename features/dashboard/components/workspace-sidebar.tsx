@@ -1,8 +1,8 @@
-"use client"
-
+import { UserCogIcon } from "lucide-react"
+import Link from "next/link"
 import { Logo } from "@/components/logo"
 import { dashboardSections } from "@/features/dashboard/lib/sections"
-import type { DashboardSection, Workspace } from "@/features/dashboard/types/dashboard"
+import type { Workspace } from "@/features/dashboard/types/dashboard"
 
 const roles: Record<string, string> = {
   owner: "Inhaber",
@@ -10,15 +10,20 @@ const roles: Record<string, string> = {
   member: "Mitglied",
 }
 
-export function DashboardSidebar({
-  section,
-  onSectionChange,
+export function WorkspaceSidebar({
+  activeHref,
   workspace,
 }: {
-  section: DashboardSection
-  onSectionChange: (section: DashboardSection) => void
+  activeHref: string
   workspace: Workspace | null
 }) {
+  const items = [
+    ...dashboardSections,
+    ...(workspace?.canManageTeam
+      ? [{ id: "team", label: "Team", href: "/team", icon: UserCogIcon }]
+      : []),
+  ]
+
   return (
     <aside className="sticky top-0 flex h-svh w-[248px] shrink-0 flex-col border-r bg-[color-mix(in_srgb,var(--muted)_50%,var(--card))] p-5 max-[760px]:static max-[760px]:h-auto max-[760px]:w-full max-[760px]:border-r-0 max-[760px]:border-b">
       <Logo size="sm" />
@@ -44,17 +49,16 @@ export function DashboardSidebar({
         aria-label="Kanzlei-Navigation"
         className="mt-5 flex flex-col gap-1 max-[760px]:flex-row max-[760px]:overflow-x-auto"
       >
-        {dashboardSections.map(({ name, icon: Icon }) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={name === section}
-            onClick={() => onSectionChange(name)}
-            className="flex cursor-pointer items-center gap-3 rounded-[6px] px-3 py-2.5 text-left text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+        {items.map(({ id, label, href, icon: Icon }) => (
+          <Link
+            key={id}
+            href={href}
+            aria-current={href === activeHref ? "page" : undefined}
+            className="flex items-center gap-3 rounded-[6px] px-3 py-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
           >
             <Icon aria-hidden="true" className="size-4 shrink-0" />
-            {name}
-          </button>
+            {label}
+          </Link>
         ))}
       </nav>
     </aside>

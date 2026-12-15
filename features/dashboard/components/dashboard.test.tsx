@@ -1,18 +1,19 @@
 import "@/tests/setup"
 import { afterEach, describe, expect, test } from "bun:test"
 import { cleanup } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
 import { renderWithProviders } from "@/tests/render"
+import type { DashboardSection } from "@/features/dashboard/types/dashboard"
 import { Dashboard } from "./dashboard"
 
 // bun test does not run RTL auto-cleanup across test files.
 afterEach(cleanup)
 
-const renderDashboard = () =>
+const renderDashboard = (section?: DashboardSection, canManageTeam = false) =>
   renderWithProviders(
     <Dashboard
       user={{ name: "Julia Meyer", email: "julia@advoc8.test" }}
-      workspace={{ name: "Kanzlei Westend", role: "owner" }}
+      workspace={{ id: "o1", name: "Kanzlei Westend", role: "owner", canManageTeam }}
+      section={section}
       greeting="Guten Morgen"
       date="Montag, 14. Dezember"
     />
@@ -28,17 +29,27 @@ describe("Dashboard", () => {
   })
 
   test.each([
-    ["Akten", "Noch keine Akten."],
-    ["Mandanten", "Noch keine Mandanten."],
-    ["Kalender", "Keine Termine oder Fristen für heute."],
-    ["Dokumente", "Noch keine Dokumente."],
-  ])("switches to %s", async (section, content) => {
-    const user = userEvent.setup()
-    const { getByRole, getByText, queryByText } = renderDashboard()
-    await user.click(getByRole("button", { name: section }))
-    expect(getByRole("heading", { level: 1 })).toHaveTextContent(`${section}.`)
+    ["cases", "Akten", "Noch keine Akten."],
+    ["clients", "Mandanten", "Noch keine Mandanten."],
+    ["calendar", "Kalender", "Keine Termine oder Fristen für heute."],
+    ["documents", "Dokumente", "Noch keine Dokumente."],
+  ] as const)("shows the section %s", (section, label, content) => {
+    const { getByRole, getByText, queryByText } = renderDashboard(section)
+    expect(getByRole("heading", { level: 1 })).toHaveTextContent(`${label}.`)
     expect(getByText(content)).toBeInTheDocument()
     expect(queryByText("Aktive Akten")).not.toBeInTheDocument()
+    const link = getByRole("link", { name: label })
+    expect(link).toHaveAttribute("href", `/dashboard?section=${section}`)
+    expect(link).toHaveAttribute("aria-current", "page")
+  })
+
+  test("links to the team only for those who manage it", () => {
+    expect(renderDashboard().queryByRole("link", { name: "Team" })).not.toBeInTheDocument()
+    cleanup()
+    expect(renderDashboard("overview", true).getByRole("link", { name: "Team" })).toHaveAttribute(
+      "href",
+      "/team"
+    )
   })
 
   test("offers the user menu and no second logout", () => {
