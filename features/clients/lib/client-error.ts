@@ -11,6 +11,7 @@ export const clientHttpStatus = {
   CONFLICT_OPEN: 409,
   INVALID_STATUS: 409,
   RETENTION_PERIOD: 409,
+  OPEN_DEADLINES: 409,
   ALREADY_INVITED: 409,
   NO_PORTAL_ACCESS: 409,
   FAILED: 500,
@@ -35,6 +36,8 @@ const messages: Record<ClientErrorCode, string> = {
   INVALID_REFERENCE: "Die ausgewählte Person gibt es nicht mehr. Bitte wählen Sie erneut.",
   RETENTION_PERIOD:
     "Dieser Mandant kann noch nicht gelöscht werden: Die Aufbewahrungsfrist läuft oder das Mandat ist nicht beendet.",
+  OPEN_DEADLINES:
+    "Für diesen Mandanten sind noch Fristen offen. Bitte erledigen oder streichen Sie sie zuerst.",
   ALREADY_INVITED: "Diese Adresse ist bereits eingeladen.",
   NO_PORTAL_ACCESS: "Dieser Mandant nutzt das Portal noch nicht.",
   PROTECTED_ENTRY: "Dieser Eintrag kann nicht gelöscht werden.",

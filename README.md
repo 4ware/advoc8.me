@@ -131,7 +131,7 @@ Auth endpoints are limited per IP address in production.
 | -------------------- | ---------------------------------------------------------------- |
 | `/clients`           | Search and filter clients, quick conflict check                  |
 | `/clients/new`       | Add a client; checks for conflicts of interest first             |
-| `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `conflicts`, `portal` or `privacy` |
+| `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `tasks`, `conflicts`, `portal` or `privacy` |
 | `/portal`            | What clients see themselves: shared entries, messages, their data |
 | `/portal/invitation` | Target of portal invitations; creates the client's account       |
 
@@ -148,6 +148,39 @@ Auth endpoints are limited per IP address in production.
 - Ended mandates can be deleted after six years, counted from the end of the year
   (§ 50 BRAO), inquiries at any time. Nothing is deleted automatically; the filter
   "Löschung fällig" lists what is due. The access log keeps the client's number only.
+
+## Deadlines, tasks and calendar
+
+| Route         | Purpose                                                                  |
+| ------------- | ------------------------------------------------------------------------ |
+| `/tasks`      | Open items by urgency; `?view=team` shows the load per person, `?view=control` the control of deadlines and their log |
+| `/tasks/new`  | Add a deadline, follow-up, task or appointment                           |
+| `/tasks/[id]` | Verify, complete, change and read the log of one item                    |
+| `/calendar`   | Month view of the Kanzlei; `?month=YYYY-MM`                              |
+
+- The calculator (`features/tasks/lib/deadline-calculator.ts`) suggests the end of a
+  deadline by §§ 187, 188 and 193 BGB, with the holidays of the chosen state. Holidays
+  that apply to parts of a state only are left out, so a deadline rather ends too early
+  than too late. It is an aid: every deadline has to be checked by a person.
+- Every deadline has a responsible person, an early warning (Vorfrist) and a second
+  person who verifies it. Whoever set the date can't verify it, unless they are alone in
+  the Kanzlei. A new date needs a reason and a new verification.
+- Nothing can be deleted, only completed or cancelled; for deadlines with a note. Clients
+  with open deadlines can't be deleted.
+
+### Reminders
+
+Reminders are **only sent when something starts them**. Run one of these every morning:
+
+- `bun run tasks:remind`, with the environment of the app
+- `POST /api/reminders` with the header `Authorization: Bearer <CRON_SECRET>`. The
+  endpoint is off as long as `CRON_SECRET` is not set.
+
+Each person gets one email with numbers and a link, no details. The responsible person is
+reminded on the reminder date, on the due date and once it is overdue. Owners and admins
+are included for deadlines due today, for everything overdue and for items nobody is
+responsible for. Overdue deadlines are sent again every day. Running it more often sends
+nothing twice; failed emails are tried again on the next run.
 
 ## Tests
 

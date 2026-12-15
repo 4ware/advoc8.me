@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { authApi } from '@/features/auth/api'
 import { clientApi } from '@/features/clients/api'
 import { portalApi } from '@/features/portal/api'
+import { reminderApi, taskApi } from '@/features/tasks/api'
 import { teamApi } from '@/features/team/api'
 import { createOpenApi } from '@/lib/openapi'
 
@@ -39,6 +40,8 @@ const app = new Elysia({ prefix: '/api' })
   .use(teamApi)
   .use(clientApi)
   .use(portalApi)
+  .use(taskApi)
+  .use(reminderApi)
   .get(
     '/health',
     (): HealthResponse => ({

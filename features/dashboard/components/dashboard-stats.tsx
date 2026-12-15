@@ -1,13 +1,27 @@
-import { CheckIcon, Clock3Icon, FolderClosedIcon } from "lucide-react"
+"use client"
 
-// No feature provides these numbers yet, so a new Kanzlei starts at zero.
-const stats = [
-  { label: "Aktive Akten", value: 0, hint: "Alles an einem Ort", icon: FolderClosedIcon },
-  { label: "Offene Aufgaben", value: 0, hint: "Nichts für heute", icon: CheckIcon },
-  { label: "Anstehende Fristen", value: 0, hint: "In den nächsten 7 Tagen", icon: Clock3Icon },
-]
+import { CheckIcon, Clock3Icon, FolderClosedIcon } from "lucide-react"
+import { useTaskSummary } from "@/features/tasks/hooks/use-tasks"
 
 export function DashboardStats() {
+  const { data, isError } = useTaskSummary()
+  const overdue = data?.overdueTasks ?? 0
+  const stats = [
+    // No feature provides this number yet, so a new Kanzlei starts at zero.
+    { label: "Aktive Akten", value: 0, hint: "Alles an einem Ort", icon: FolderClosedIcon },
+    {
+      label: "Meine offenen Aufgaben",
+      value: data?.openTasks,
+      hint: overdue ? `Davon ${overdue} überfällig` : "Nichts überfällig",
+      icon: CheckIcon,
+    },
+    {
+      label: "Anstehende Fristen",
+      value: data?.upcomingDeadlines,
+      hint: "Ganze Kanzlei, nächste 7 Tage und überfällige",
+      icon: Clock3Icon,
+    },
+  ]
   return (
     <dl className="grid grid-cols-3 gap-4 max-[760px]:grid-cols-1">
       {stats.map(({ label, value, hint, icon: Icon }) => (
@@ -16,8 +30,13 @@ export function DashboardStats() {
             {label}
             <Icon aria-hidden="true" className="size-4 shrink-0" />
           </dt>
-          <dd className="mt-2 text-[32px] leading-none font-semibold tracking-[-1px]">{value}</dd>
-          <dd className="mt-2 text-xs text-muted-foreground">{hint}</dd>
+          {/* A dash until it is known: zero would be a false all-clear. */}
+          <dd className="mt-2 text-[32px] leading-none font-semibold tracking-[-1px]">
+            {value ?? "–"}
+          </dd>
+          <dd className="mt-2 text-xs text-muted-foreground">
+            {value !== undefined ? hint : isError ? "Nicht verfügbar" : "Wird geladen"}
+          </dd>
         </div>
       ))}
     </dl>

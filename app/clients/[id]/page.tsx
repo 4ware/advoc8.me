@@ -11,13 +11,13 @@ export default async function ClientPage({
   params,
   searchParams,
 }: PageProps<"/clients/[id]">) {
-  const [{ id }, { tab }, workspace] = await Promise.all([
+  const [{ id }, { tab }, { user, workspace }] = await Promise.all([
     params,
     searchParams,
     requireWorkspace(),
   ])
   return (
-    <WorkspaceShell {...workspace} title="Mandanten" activeHref="/clients">
+    <WorkspaceShell user={user} workspace={workspace} title="Mandanten" activeHref="/clients">
       <ClientView clientId={id} tab={getClientTab(tab)} />
     </WorkspaceShell>
   )

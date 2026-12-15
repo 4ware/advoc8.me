@@ -1,8 +1,8 @@
 "use client"
 
-import Link from "next/link"
 import { FormMessage } from "@/components/form/form-message"
 import { PageHeading } from "@/components/page-heading"
+import { TabLinks } from "@/components/tab-links"
 import { TextLink } from "@/components/text-link"
 import { ClientConflicts } from "@/features/clients/components/client-conflicts"
 import { ClientContacts } from "@/features/clients/components/client-contacts"
@@ -10,6 +10,7 @@ import { ClientHistory } from "@/features/clients/components/client-history"
 import { ClientMasterData } from "@/features/clients/components/client-master-data"
 import { ClientPortal } from "@/features/clients/components/client-portal"
 import { ClientPrivacy } from "@/features/clients/components/client-privacy"
+import { ClientTasks } from "@/features/clients/components/client-tasks"
 import { MandateActions } from "@/features/clients/components/mandate-actions"
 import {
   ClientStatusBadge,
@@ -23,6 +24,7 @@ const tabContents = {
   data: ClientMasterData,
   contacts: ClientContacts,
   history: ClientHistory,
+  tasks: ClientTasks,
   conflicts: ClientConflicts,
   portal: ClientPortal,
   privacy: ClientPrivacy,
@@ -62,21 +64,14 @@ export function ClientView({ clientId, tab }: { clientId: string; tab: ClientTab
       >
         <MandateActions client={client} />
       </PageHeading>
-      <nav
-        aria-label="Bereiche des Mandanten"
-        className="mt-6 flex gap-1 overflow-x-auto border-b"
-      >
-        {clientTabs.map(({ id, label }) => (
-          <Link
-            key={id}
-            href={`/clients/${clientId}?tab=${id}`}
-            aria-current={id === tab ? "page" : undefined}
-            className="-mb-px rounded-t-sm border-b-2 border-transparent px-3 py-2.5 text-sm whitespace-nowrap text-muted-foreground outline-none hover:text-heading focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset aria-[current=page]:border-primary aria-[current=page]:font-medium aria-[current=page]:text-heading"
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <TabLinks
+        label="Bereiche des Mandanten"
+        tabs={clientTabs.map((entry) => ({
+          ...entry,
+          href: `/clients/${clientId}?tab=${entry.id}`,
+        }))}
+        activeId={tab}
+      />
       <div className="mt-6">
         <TabContent client={client} />
       </div>

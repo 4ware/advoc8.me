@@ -3,6 +3,7 @@ import {
   FileTextIcon,
   FolderClosedIcon,
   LayoutDashboardIcon,
+  ListChecksIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react"
@@ -27,12 +28,6 @@ export const dashboardSections: Array<{
     icon: FolderClosedIcon,
   },
   {
-    id: "calendar",
-    label: "Kalender",
-    href: "/dashboard?section=calendar",
-    icon: CalendarDaysIcon,
-  },
-  {
     id: "documents",
     label: "Dokumente",
     href: "/dashboard?section=documents",
@@ -43,7 +38,12 @@ export const dashboardSections: Array<{
 /** The sidebar: the dashboard's sections and the pages of their own. */
 export const workspaceNavigation = dashboardSections.flatMap((section) =>
   section.id === "cases"
-    ? [section, { id: "clients", label: "Mandanten", href: "/clients", icon: UsersIcon }]
+    ? [
+        section,
+        { id: "clients", label: "Mandanten", href: "/clients", icon: UsersIcon },
+        { id: "tasks", label: "Fristen und Aufgaben", href: "/tasks", icon: ListChecksIcon },
+        { id: "calendar", label: "Kalender", href: "/calendar", icon: CalendarDaysIcon },
+      ]
     : [section]
 )
 

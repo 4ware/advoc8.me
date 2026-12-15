@@ -6,8 +6,9 @@ import { requireWorkspace } from "@/features/dashboard/lib/require-workspace"
 export const metadata: Metadata = { title: "Mandanten — advoc8.me" }
 
 export default async function ClientsPage() {
+  const { user, workspace } = await requireWorkspace()
   return (
-    <WorkspaceShell {...await requireWorkspace()} title="Mandanten" activeHref="/clients">
+    <WorkspaceShell user={user} workspace={workspace} title="Mandanten" activeHref="/clients">
       <ClientList />
     </WorkspaceShell>
   )

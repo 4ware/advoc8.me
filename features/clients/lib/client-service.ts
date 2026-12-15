@@ -39,6 +39,7 @@ import {
   clientPortalAccess,
   member,
   organization,
+  task,
   user,
 } from "@/lib/db/schema"
 
@@ -354,6 +355,14 @@ export function deleteClient(db: Database, staff: Staff, clientId: string) {
   return db.transaction(async (tx) => {
     const current = await lockClient(tx, staff, clientId)
     if (!isDeletable(current)) throw new ClientError("RETENTION_PERIOD")
+    const [openDeadline] = await tx
+      .select({ id: task.id })
+      .from(task)
+      .where(
+        and(eq(task.clientId, current.id), eq(task.kind, "deadline"), eq(task.status, "open"))
+      )
+      .limit(1)
+    if (openDeadline) throw new ClientError("OPEN_DEADLINES")
     const access = await tx
       .select({ userId: clientPortalAccess.userId, email: clientPortalAccess.email })
       .from(clientPortalAccess)
