@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia'
 import { z } from 'zod'
+import { authApi } from '@/features/auth/api'
 
 /**
  * Central API server.
@@ -28,7 +29,8 @@ export const healthResponseSchema = z.object({
 export type HealthResponse = z.infer<typeof healthResponseSchema>
 
 const app = new Elysia({ prefix: '/api' })
-  // Feature plugins go here, e.g. `.use(postsApi)`.
+  // Feature plugins go here.
+  .use(authApi)
   .get(
     '/health',
     (): HealthResponse => ({
