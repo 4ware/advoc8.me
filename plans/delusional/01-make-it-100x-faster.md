@@ -1,6 +1,6 @@
 # 01. make this 100x faster
 
-Status: planned
+Status: running (tests done; second review and latency open)
 Fit: good. One cost dominates the test suite, and the fix was tried out.
 
 ## Measured baseline
@@ -50,10 +50,13 @@ S for steps 1 to 4, M for steps 5 and 6.
 - Test that fails on the old code: a new test that writes a row, calls `createTestDb()` again and finds every table empty. It guards the new approach; a speed-up has no failing test on old code, the timing is the proof.
 - Reviewer (different model) and findings: pending; must be a different model (see plan 03)
 
-## Result (fill in after the run)
+## Result
 
-- After value:
-- Real gain vs target:
-- Why the gap:
-- Review findings closed:
-- Follow-ups:
+- After value: median **22.0 s** for `bun run test` over 8 runs so far, 0 failed; 582 tests.
+- Real gain vs target: about 13x on the test suite, not 100x. Build, typecheck, lint and the app are unchanged.
+- Why the gap: what is left is the tests' own work, such as password hashing and rendering.
+- Review (a different Claude model in a fresh session, not another model family): **NOT PASS** on the first version. About one run in three failed, because a test that clicks a download moved the fake browser to another address and broke the next file of the same process. 18 runs by the author had missed it.
+- Review findings closed: the cause is fixed in `tests/setup.ts`; `tests/setup.test.ts` fails on the old setup. Spies are restored in `afterEach`, and the docs are corrected. The reviewer has not looked at the fix yet.
+- Also found: with `--parallel` alone, each file started its own database and one in five runs timed out. The database now starts on import, once per worker.
+- Bundle: the 525,665-byte chunk is PDF.js, loaded only on demand. Nothing to do.
+- Follow-ups: second review; page and API latency on a seeded Neon branch (not measured); one run took 65.7 s, which did not happen again and is unexplained.
