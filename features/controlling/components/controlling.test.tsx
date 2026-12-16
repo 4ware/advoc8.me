@@ -1,7 +1,7 @@
 import "@/tests/setup"
 import { cleanup, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test"
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
 import { Controlling } from "@/features/controlling/components/controlling"
 import { parseView } from "@/features/controlling/lib/view"
 import { renderWithProviders } from "@/tests/render"
@@ -59,7 +59,6 @@ const lindner = { ...nordbau, caseId: "k2", title: "Lindner", clientId: "c2", cl
 let answers: Record<string, unknown>
 let fail: number | null
 let requests: Array<{ method: string; url: URL; body: unknown }>
-let fetchSpy: ReturnType<typeof spyOn>
 beforeEach(() => {
   fail = null
   requests = []
@@ -101,7 +100,7 @@ beforeEach(() => {
       byActivity: [{ activity: "call", minutes: 90 }],
     },
   }
-  fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (
+  spyOn(globalThis, "fetch").mockImplementation((async (
     input: RequestInfo | URL,
     init?: RequestInit
   ) => {
@@ -117,7 +116,7 @@ beforeEach(() => {
   }) as never)
 })
 afterEach(() => {
-  fetchSpy.mockRestore()
+  mock.restore()
   cleanup()
 })
 
@@ -251,7 +250,7 @@ test("time shows every case, and the file all of them", async () => {
     })),
   }
   const blobs: Blob[] = []
-  const createUrl = spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+  spyOn(URL, "createObjectURL").mockImplementation((blob) => {
     blobs.push(blob as Blob)
     return "blob:x"
   })
@@ -267,7 +266,6 @@ test("time shows every case, and the file all of them", async () => {
   expect(lines[1]).toBe("1/26 Akte 0;Anna Schmidt;2;1;0")
   await userEvent.click(getByRole("button", { name: "Alle anzeigen" }))
   expect(within(table).getAllByRole("row")).toHaveLength(27)
-  createUrl.mockRestore()
 })
 
 test("statistics show a dash for what is unknown", async () => {
