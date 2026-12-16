@@ -16,7 +16,7 @@ import { organization } from "@/lib/db/schema"
 
 /** Everything in one PDF. It is not stored, because it is right only today. */
 export async function createReport(db: Database, staff: Staff, range: Range) {
-  const [[{ name }], revenue, { people }, receivables, { cases }, statistics] = await Promise.all([
+  const [[{ name }], revenue, { people }, receivables, { cases, unassignedMinutes }, statistics] = await Promise.all([
     db
       .select({ name: organization.name })
       .from(organization)
@@ -36,6 +36,7 @@ export async function createReport(db: Database, staff: Staff, range: Range) {
     people,
     receivables,
     cases,
+    unassignedMinutes,
     statistics,
   })
 }

@@ -251,6 +251,96 @@ describe("times", () => {
   })
 })
 
+describe("times without a case", () => {
+  const forClient = (more: object = {}) => timeValues({ caseId: undefined, clientId, ...more })
+  const addForClient = (more: object = {}, as = cookie) =>
+    create("/billing/times", forClient(more), as)
+  const assign = (id: string, more: object = {}, as = cookie) =>
+    send("PATCH", `/billing/times/${id}`, forClient({ caseId, ...more }), as)
+
+  test("take the client's rate and are listed with the client", async () => {
+    await saveUsual(everyone(250_00))
+    await saveRates(clientRates)
+    const id = await addForClient()
+    await addTime()
+    expect((await listTimes(`clientId=${clientId}`)).total).toBe(2)
+    expect((await listTimes(`caseId=${caseId}`)).total).toBe(1)
+    const { entries, total } = await listTimes("state=unassigned")
+    expect(total).toBe(1)
+    expect(entries[0]).toMatchObject({
+      id,
+      clientId,
+      clientName: "Schmidt",
+      caseId: null,
+      caseReference: null,
+      hourlyRate: 320_00,
+      canEdit: true,
+    })
+    // The case is billed by the RVG, but this time still has to be dealt with.
+    expect((await listTimes("state=unbilled")).entries.map((entry) => entry.id)).toEqual([id])
+    await saveRates({ ...clientRates, lawyer: 400_00 }, true)
+    expect((await listTimes("state=unassigned")).entries[0].hourlyRate).toBe(400_00)
+  })
+
+  test("are billed only once assigned, at the rate of the case", async () => {
+    await saveTerms(hourly)
+    const id = await addForClient()
+    const entryIds = async () => {
+      const invoiceId = await draft()
+      const { draft: content } = await (await send("GET", `/billing/invoices/${invoiceId}`)).json()
+      await send("DELETE", `/billing/invoices/${invoiceId}`)
+      return content.entryIds
+    }
+    expect(await entryIds()).toEqual([])
+    // Changing it doesn't need a case.
+    expect((await send("PATCH", `/billing/times/${id}`, forClient({ minutes: 30 }))).status).toBe(200)
+    expect((await listTimes("state=unassigned")).minutes).toBe(30)
+    expect((await assign(id)).status).toBe(200)
+    expect((await listTimes("state=unassigned")).total).toBe(0)
+    expect((await listTimes(`caseId=${caseId}`)).entries[0]).toMatchObject({ id, hourlyRate: 300_00 })
+    expect(await entryIds()).toEqual([id])
+    const { log } = await (await send("GET", `/cases/${caseId}`)).json()
+    expect(log.map(({ action }: { action: string }) => action)).toContain("time-added")
+  })
+
+  test("only go to a case of the same client, and stay there", async () => {
+    const id = await addForClient()
+    const otherClient = await addClient("Lindner")
+    const otherCase = await addCase({ clientId: otherClient, title: "Lindner" })
+    expect(await codeOf(assign(id, { caseId: otherCase }))).toBe("NOT_FOUND")
+    expect((await listTimes("state=unassigned")).total).toBe(1)
+    await assign(id)
+    const second = await addCase({ title: "Zweite Akte" })
+    expect(await codeOf(assign(id, { caseId: second }))).toBe("HAS_CASE")
+  })
+
+  test("need exactly one of client and case, and a case for the timer", async () => {
+    for (const more of [{ clientId: undefined }, { caseId }, { fromTimer: true }]) {
+      const response = await send("POST", "/billing/times", forClient(more))
+      expect(response.ok).toBe(false)
+    }
+    expect((await listTimes()).total).toBe(0)
+  })
+
+  test("are protected like others", async () => {
+    const member = await joinTeam()
+    const stranger = await found("eva@advoc8.test", "Kanzlei Ost")
+    const id = await addForClient()
+    expect(await codeOf(assign(id, {}, member))).toBe("FORBIDDEN")
+    expect(await codeOf(assign(id, {}, stranger))).toBe("NOT_FOUND")
+    expect((await send("DELETE", `/billing/times/${id}`, undefined, stranger)).status).toBe(404)
+    expect((await send("POST", "/billing/times", forClient(), stranger)).status).toBe(404)
+    expect(await (await send("GET", "/billing/times", undefined, stranger)).json()).toMatchObject({ total: 0 })
+    expect((await send("DELETE", `/billing/times/${id}`)).status).toBe(200)
+  })
+
+  test("are in the export", async () => {
+    await addForClient({ description: "Erstgespräch" })
+    const { data } = await (await send("POST", `/clients/${clientId}/export`)).json()
+    expect(data.Abrechnung.Zeiten).toMatchObject([{ Beschreibung: "Erstgespräch" }])
+  })
+})
+
 describe("client rates", () => {
   const byClient = { ...hourly, hourlyRate: 0 }
   const rateOf = async (id: string) =>

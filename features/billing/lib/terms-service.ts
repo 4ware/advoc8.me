@@ -57,7 +57,7 @@ export function saveTerms(
       const rates = await findCaseRates(tx, staff, caseId)
       if (!Object.values(rates).some(Boolean)) throw new BillingError("RATE_MISSING")
     }
-    if (applyRate) await applyRates(tx, staff, caseId)
+    if (applyRate) await applyRates(tx, staff, { caseId, clientId: null })
     await logBilling(tx, staff, target, "terms-changed", describeTerms(terms))
   })
 }

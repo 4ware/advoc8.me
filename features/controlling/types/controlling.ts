@@ -113,7 +113,11 @@ export const caseFiguresSchema = z.object({
   advances: z.number(),
 })
 export type CaseFigures = z.infer<typeof caseFiguresSchema>
-export const casesSchema = z.object({ cases: z.array(caseFiguresSchema) })
+export const casesSchema = z.object({
+  cases: z.array(caseFiguresSchema),
+  /** Time recorded for clients without a case; in none of the figures above. */
+  unassignedMinutes: z.number(),
+})
 
 // Statistics
 

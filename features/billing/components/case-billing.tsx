@@ -4,6 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { FormMessage } from "@/components/form/form-message"
 import { Panel, PanelEmpty } from "@/components/panel"
+import { TextLink } from "@/components/text-link"
 import { Button } from "@/components/ui/button"
 import { InvoiceItems } from "@/features/billing/components/invoice-items"
 import { TermsPanel } from "@/features/billing/components/terms-panel"
@@ -21,6 +22,7 @@ import { getBillingErrorMessage } from "@/features/billing/lib/billing-error"
 import { INVOICE_LIST_LIMIT } from "@/features/billing/types/billing"
 import type { CaseDetail } from "@/features/cases/types/case"
 import { FormDialog } from "@/features/clients/components/form-dialog"
+import { formatDuration } from "@/lib/format-duration"
 
 function TimerPanel({ item }: { item: CaseDetail }) {
   const { data, error } = useTimers()
@@ -65,7 +67,19 @@ function TimerPanel({ item }: { item: CaseDetail }) {
   )
 }
 
-function TimesPanel({ caseId }: { caseId: string }) {
+/** Time without a case is on no invoice, so it is pointed out before one is written. */
+function UnassignedHint({ clientId }: { clientId: string }) {
+  const { data } = useTimes({ clientId, state: "unassigned" })
+  if (!data?.total) return null
+  return (
+    <p className="border-t px-5 py-3.5 text-sm text-muted-foreground">
+      Beim Mandanten sind {formatDuration(data.minutes)} ohne Akte erfasst.{" "}
+      <TextLink href={`/clients/${clientId}?tab=times`}>Ansehen und zuordnen</TextLink>
+    </p>
+  )
+}
+
+function TimesPanel({ caseId, clientId }: { caseId: string; clientId: string }) {
   const { data, error } = useTimes({ caseId })
   const [isAdding, setIsAdding] = React.useState(false)
   return (
@@ -93,6 +107,7 @@ function TimesPanel({ caseId }: { caseId: string }) {
       ) : (
         <PanelEmpty>Noch keine Zeiten erfasst.</PanelEmpty>
       )}
+      <UnassignedHint clientId={clientId} />
       <FormDialog
         title="Zeit erfassen"
         description="Für Tätigkeiten, bei denen kein Timer lief."
@@ -167,7 +182,7 @@ export function CaseBilling({ item }: { item: CaseDetail }) {
     <div className="flex flex-col gap-5">
       <TimerPanel item={item} />
       <TermsPanel caseId={item.id} />
-      <TimesPanel caseId={item.id} />
+      <TimesPanel caseId={item.id} clientId={item.clientId} />
       <InvoicesPanel caseId={item.id} />
     </div>
   )

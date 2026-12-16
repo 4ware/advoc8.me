@@ -4,7 +4,7 @@ import * as React from "react"
 import { TextLink } from "@/components/text-link"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { FigureTable, type TableColumn } from "@/features/controlling/components/figure-table"
-import { Figures, Note } from "@/features/controlling/components/figures"
+import { Figures, Note, UnassignedNote } from "@/features/controlling/components/figures"
 import { QueryContent } from "@/features/controlling/components/query-panel"
 import { useCaseFigures } from "@/features/controlling/hooks/use-controlling"
 import { formatHours, moneyOrDash } from "@/features/controlling/lib/describe"
@@ -93,7 +93,7 @@ export function ProfitabilityView({ range }: { range: Range }) {
   const empty = "In diesem Zeitraum gibt es weder Zeiten noch Rechnungen."
   return (
     <QueryContent query={query}>
-      {({ cases }) => {
+      {({ cases, unassignedMinutes }) => {
         const total = addUp(cases)
         const columns = getColumns(total)
         return (
@@ -107,6 +107,7 @@ export function ProfitabilityView({ range }: { range: Range }) {
                 { label: "Ergebnis", value: moneyOrDash(getResult(total)) },
               ]}
             />
+            <UnassignedNote minutes={unassignedMinutes} />
             {total.cost === null ? (
               <Note>
                 Kosten und Ergebnis fehlen dort, wo für jemanden noch keine internen Kosten hinterlegt

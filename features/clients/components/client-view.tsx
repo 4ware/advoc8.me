@@ -5,6 +5,7 @@ import { PageHeading } from "@/components/page-heading"
 import { TabLinks } from "@/components/tab-links"
 import { TextLink } from "@/components/text-link"
 import { ClientRatesPanel } from "@/features/billing/components/client-rates"
+import { ClientTimesPanel } from "@/features/billing/components/client-times"
 import { ClientCases } from "@/features/clients/components/client-cases"
 import { ClientConflicts } from "@/features/clients/components/client-conflicts"
 import { ClientContacts } from "@/features/clients/components/client-contacts"
@@ -31,6 +32,7 @@ const tabContents = {
   history: ClientHistory,
   cases: ClientCases,
   tasks: ClientTasks,
+  times: ClientTimesPanel,
   rates: ClientRatesPanel,
   documents: ClientDocuments,
   conflicts: ClientConflicts,

@@ -1,6 +1,8 @@
+import { sql } from "drizzle-orm"
 import {
   bigint,
   boolean,
+  check,
   date,
   index,
   integer,
@@ -191,7 +193,9 @@ export const timeEntry = pgTable(
   "time_entry",
   {
     id: id(),
-    caseId: caseId(),
+    caseId: text("case_id").references(() => legalCase.id, { onDelete: "cascade" }),
+    /** Only while the time has no case; afterwards the client is that of the case. */
+    clientId: text("client_id").references(() => client.id, { onDelete: "cascade" }),
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     /** Kept, so invoices stay readable without the account. */
     userName: text("user_name").notNull(),
@@ -206,7 +210,9 @@ export const timeEntry = pgTable(
     createdAt: createdAt(),
   },
   (table) => [
+    check("time_entry_owner_check", sql`num_nonnulls(${table.caseId}, ${table.clientId}) = 1`),
     index("time_entry_case_idx").on(table.caseId, table.performedOn),
+    index("time_entry_client_idx").on(table.clientId, table.performedOn),
     index("time_entry_invoice_idx").on(table.invoiceId),
   ]
 )

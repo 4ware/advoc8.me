@@ -11,8 +11,8 @@ import type {
   InvoiceQuery,
   PaymentInput,
   Terms,
-  TimeInput,
   TimeQuery,
+  UpdateTimeValues,
 } from "@/features/billing/types/billing"
 import { casesKey } from "@/features/cases/lib/query-key"
 import { clientsKey } from "@/features/clients/hooks/use-clients"
@@ -129,7 +129,7 @@ export const useCreateTime = () =>
   useBillingMutation((values: CreateTimeValues) => unwrapBilling(billing.times.post(values)))
 
 export const useUpdateTime = (id: string) =>
-  useBillingMutation((values: TimeInput) => unwrapBilling(billing.times({ id }).patch(values)))
+  useBillingMutation((values: UpdateTimeValues) => unwrapBilling(billing.times({ id }).patch(values)))
 
 export const useDeleteTime = (id: string) =>
   useBillingMutation(() => unwrapBilling(billing.times({ id }).delete()))
