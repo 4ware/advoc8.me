@@ -1,4 +1,4 @@
-import { date, index, integer, pgTable, primaryKey, text, timestamp, unique } from "drizzle-orm/pg-core"
+import { boolean, date, index, integer, pgTable, primaryKey, text, timestamp, unique } from "drizzle-orm/pg-core"
 import { organization, user } from "@/features/auth/lib/auth-schema"
 import { caseLogActions, caseStatuses, legalAreas, partyRoles } from "@/features/cases/types/case"
 import { client } from "@/features/clients/lib/client-schema"
@@ -36,6 +36,10 @@ export const legalCase = pgTable(
     status: text("status", { enum: caseStatuses }).default("open").notNull(),
     openedOn: date("opened_on").notNull(),
     closedOn: date("closed_on"),
+    /** Clients see title, area, status and the note below, and nothing else. */
+    visibleToClient: boolean("visible_to_client").default(false).notNull(),
+    clientNote: optionalText("client_note"),
+    clientNoteAt: timestamp("client_note_at"),
     createdAt: createdAt(),
     /** Also moves when something happens in the case, see `logCase()`. */
     updatedAt: timestamp("updated_at").defaultNow().notNull(),

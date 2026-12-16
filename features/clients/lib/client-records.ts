@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 import { lockClient, logAction, type Staff } from "@/features/clients/lib/client-access"
 import { ClientError } from "@/features/clients/lib/client-error"
 import { recordConflictCheck } from "@/features/clients/lib/conflict-service"
@@ -13,6 +13,12 @@ import { takeSnapshot } from "@/features/versions/lib/snapshot"
 import { saveVersion } from "@/features/versions/lib/version-service"
 import type { Database } from "@/lib/db"
 import { clientCommunication, clientContact, clientOpponent } from "@/lib/db/schema"
+
+/** Written by the client in the portal. */
+export const isClientMessage = and(
+  eq(clientCommunication.channel, "portal"),
+  eq(clientCommunication.direction, "inbound")
+)
 
 /** Adds a contact, or changes the one with the given id. */
 export function saveContact(
@@ -107,6 +113,30 @@ export function addCommunication(
     await logAction(tx, staff, target, "communication-added")
     await saveVersion(tx, staff, "client", target.id, before)
     return { id: created.id, visibleToClient }
+  })
+}
+
+/** The client's message is no longer new, for everyone in the Kanzlei. */
+export async function markMessageRead(
+  db: Database,
+  staff: Staff,
+  clientId: string,
+  communicationId: string
+) {
+  await db.transaction(async (tx) => {
+    const target = await lockClient(tx, staff, clientId)
+    const updated = await tx
+      .update(clientCommunication)
+      .set({ readAt: sql`coalesce(${clientCommunication.readAt}, ${new Date().toISOString()})` })
+      .where(
+        and(
+          eq(clientCommunication.id, communicationId),
+          eq(clientCommunication.clientId, target.id),
+          isClientMessage
+        )
+      )
+      .returning({ id: clientCommunication.id })
+    if (!updated.length) throw new ClientError("NOT_FOUND")
   })
 }
 

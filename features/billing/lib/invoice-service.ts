@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util"
-import { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm"
 import type { AnyPgColumn } from "drizzle-orm/pg-core"
 import {
   findCase,
@@ -37,10 +37,13 @@ import type { Staff, Transaction } from "@/features/clients/lib/client-access"
 import { getToday } from "@/features/clients/lib/retention"
 import { createDocument } from "@/features/documents/lib/document-service"
 import { toFileName } from "@/features/documents/lib/file-type"
+import type { PortalInvoice } from "@/features/portal/types/portal"
 import { addDays } from "@/lib/day"
 import type { Database } from "@/lib/db"
 import {
   client,
+  document,
+  documentVersion,
   invoice,
   invoiceCounter,
   invoicePayment,
@@ -139,6 +142,60 @@ export async function listInvoices(
       .where(where),
   ])
   return { invoices, ...sums }
+}
+
+/**
+ * For the portal, which checks who may see these clients: issued invoices whose PDF
+ * was shared. Drafts have none.
+ */
+export async function listSharedInvoices(db: Database, clientIds: string[]) {
+  const rows = await db
+    .select({ invoice, received, open, isOverdue: isOverdue(getToday()), document, documentVersion })
+    .from(invoice)
+    .innerJoin(document, eq(document.id, invoice.documentId))
+    .innerJoin(
+      documentVersion,
+      and(
+        eq(documentVersion.documentId, document.id),
+        eq(documentVersion.number, document.sharedVersion)
+      )
+    )
+    .where(and(inArray(invoice.clientId, clientIds), ne(invoice.status, "draft")))
+    .orderBy(desc(invoice.issuedOn), desc(invoice.number))
+  return rows.map(({ invoice: row, ...item }) => ({
+    clientId: row.clientId,
+    invoice: {
+      id: row.id,
+      number: row.number ?? "",
+      kind: row.kind,
+      state: getState(row, item),
+      issuedOn: row.issuedOn ?? "",
+      dueOn: row.dueOn,
+      due: row.due,
+      received: item.received,
+      open: item.open,
+      file: {
+        id: item.document.id,
+        title: item.document.title,
+        fileName: item.documentVersion.fileName,
+        fileType: item.documentVersion.fileType,
+        size: item.documentVersion.size,
+        sharedAt: item.document.sharedAt?.getTime() ?? 0,
+        fromClient: false,
+      },
+    } satisfies PortalInvoice,
+  }))
+}
+
+function getState(
+  row: Invoice,
+  sums: { open: number; isOverdue: boolean }
+): PortalInvoice["state"] {
+  if (row.status === "cancelled") return "cancelled"
+  if (row.kind === "cancellation") return "cancellation"
+  if (row.settledById) return "settled"
+  if (sums.isOverdue) return "overdue"
+  return sums.open > 0 ? "open" : sums.open < 0 ? "credit" : "paid"
 }
 
 // What a draft adds up to

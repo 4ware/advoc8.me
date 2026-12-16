@@ -18,6 +18,7 @@ import {
   type ClientDetail,
   type PortalAccess,
 } from "@/features/clients/types/client"
+import { IntakePanel } from "@/features/intake/components/intake-panel"
 import { useAppForm } from "@/hooks/use-app-form"
 import { formatDate } from "@/lib/format-date"
 
@@ -119,7 +120,7 @@ function AccessRow({ clientId, access }: { clientId: string; access: PortalAcces
   )
 }
 
-export function ClientPortal({ client }: { client: ClientDetail }) {
+function PortalAccessPanel({ client }: { client: ClientDetail }) {
   return (
     <Panel title="Mandantenportal">
       {client.portalAccess.length ? (
@@ -130,8 +131,9 @@ export function ClientPortal({ client }: { client: ClientDetail }) {
         </ul>
       ) : (
         <PanelEmpty>
-          Noch kein Zugang. Im Portal liest der Mandant freigegebene Einträge, schreibt Ihnen
-          Nachrichten und sieht seine Kontaktdaten. Interne Notizen bleiben verborgen.
+          Noch kein Zugang. Im Portal schreibt Ihnen der Mandant, lädt Unterlagen hoch und sieht, was
+          Sie freigeben: den Stand seiner Akten, Dokumente und Rechnungen. Alles andere bleibt
+          intern.
         </PanelEmpty>
       )}
       <InviteForm
@@ -139,5 +141,14 @@ export function ClientPortal({ client }: { client: ClientDetail }) {
         email={client.portalAccess.length ? "" : client.data.email}
       />
     </Panel>
+  )
+}
+
+export function ClientPortal({ client }: { client: ClientDetail }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <PortalAccessPanel client={client} />
+      <IntakePanel client={client} />
+    </div>
   )
 }

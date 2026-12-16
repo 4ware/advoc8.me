@@ -53,6 +53,14 @@ export function useColleagues() {
   })
 }
 
+export function usePortalNews() {
+  return useQuery({
+    queryKey: [...clientsKey, "portal-news"],
+    queryFn: () => unwrapClient(clients["portal-news"].get()),
+    staleTime: 0,
+  })
+}
+
 export function useConflictSearch() {
   return useMutation({
     mutationFn: (search: ConflictSearch) =>
@@ -116,6 +124,11 @@ export const useDeleteContact = (id: string) =>
 export const useAddCommunication = (id: string) =>
   useClientMutation((values: CommunicationInput) =>
     unwrapClient(clients({ id }).communications.post(values))
+  )
+
+export const useMarkMessageRead = (id: string) =>
+  useClientMutation((entryId: string) =>
+    unwrapClient(clients({ id }).communications({ entryId }).read.post())
   )
 
 export const useDeleteCommunication = (id: string) =>

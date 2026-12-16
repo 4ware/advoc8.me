@@ -2,6 +2,7 @@ import { DashboardStats } from "@/features/dashboard/components/dashboard-stats"
 import { RecentCasesPanel } from "@/features/dashboard/components/recent-cases-panel"
 import { TodayPanel } from "@/features/dashboard/components/today-panel"
 import { WorkspaceShell } from "@/features/dashboard/components/workspace-shell"
+import { PortalNewsPanel } from "@/features/portal/components/portal-news"
 import type { Workspace } from "@/features/dashboard/types/dashboard"
 
 /** The logged-in workspace, laid out like the demo on the landing page. */
@@ -31,6 +32,7 @@ export function Dashboard({
       {workspace ? (
         <div className="mt-7 flex flex-col gap-5">
           <DashboardStats />
+          <PortalNewsPanel />
           <RecentCasesPanel />
           <TodayPanel />
         </div>

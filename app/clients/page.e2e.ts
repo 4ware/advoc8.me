@@ -76,6 +76,7 @@ test("manages clients from the first inquiry to the portal", async ({ page, brow
   await other.getByLabel("Passwort wiederholen", { exact: true }).fill(password)
   await other.getByRole("button", { name: "Zugang einrichten" }).click()
   await expect(other).toHaveURL("/portal")
+  await other.getByRole("link", { name: "Nachrichten" }).click()
   await other.getByLabel("Betreff").fill("Frage zum Termin")
   await other.getByLabel("Nachricht", { exact: true }).fill("Wann soll ich kommen?")
   await other.getByRole("button", { name: "Nachricht senden" }).click()
@@ -95,7 +96,7 @@ test("manages clients from the first inquiry to the portal", async ({ page, brow
   await addEntry("Interne Notiz", "Nur für uns", "Speichern")
   await addEntry("Portalnachricht", "Am Montag um zehn", "Nachricht senden")
 
-  await other.reload()
+  await other.goto("/portal?tab=messages")
   await expect(other.getByText("Am Montag um zehn")).toBeVisible()
   await expect(other.getByText("Nur für uns")).toHaveCount(0)
   // Logging in leads clients to the portal and never into the Kanzlei.

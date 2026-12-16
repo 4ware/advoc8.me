@@ -132,7 +132,7 @@ Auth endpoints are limited per IP address in production.
 | `/clients`           | Search and filter clients, quick conflict check                  |
 | `/clients/new`       | Add a client; checks for conflicts of interest first             |
 | `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `cases`, `tasks`, `rates`, `documents`, `conflicts`, `portal`, `versions` or `privacy` |
-| `/portal`            | What clients see themselves: shared entries, messages, their data |
+| `/portal`            | What clients see themselves; `?tab=` is `overview`, `intake`, `messages`, `documents`, `invoices` or `data`, `?client=` picks one of several mandates |
 | `/portal/invitation` | Target of portal invitations; creates the client's account       |
 
 - All members of a Kanzlei work with all its clients. Only owners and admins export
@@ -143,8 +143,22 @@ Auth endpoints are limited per IP address in production.
   Kanzlei, also those in cases, ignoring case, accents, titles, legal forms and single typos. It runs again
   for every new opponent and name. Any hit needs a decision with a reason.
 - Clients are invited to the portal by email (valid for 14 days) and log in on
-  `/login`. They see entries marked as visible, never internal notes. Emails about new
-  messages don't contain the message.
+  `/login`. They only see what the Kanzlei has released, never internal notes. Emails say
+  that there is something new, never what.
+- Case status: a case appears in the portal once it is released on its overview, with file
+  number, title, legal area, status and a text written for the client.
+- Messages are marked as new until the other side has read them. The Kanzlei answers in the
+  client's history and sees there when the client has read an entry.
+- Clients upload files for the Kanzlei, if they like to one of their released, running
+  cases. The files become normal documents marked "Vom Mandanten"; only the Kanzlei can
+  delete them. The responsible person gets at most one email per hour about uploads.
+- Invoices appear once their PDF is released, with what is still open. Drafts never do.
+- Digital intake (Mandatsaufnahme): requested on the client's tab `portal`, filled in by the
+  client in the portal, then checked by the Kanzlei and returned or taken over into master
+  data, opponents (with a conflict check) and, if wanted, a new case. Deadlines the client
+  names are only quoted: someone has to check and enter them. There is no public form; new
+  prospects are added as an inquiry and invited.
+- The dashboard lists unread messages, unopened uploads and intakes waiting for a check.
 - Ended mandates can be deleted after six years, counted from the end of the year
   (§ 50 BRAO), inquiries at any time. Nothing is deleted automatically; the filter
   "Löschung fällig" lists what is due. The access log keeps the client's number only.
@@ -167,7 +181,7 @@ Auth endpoints are limited per IP address in production.
   cases are closed. The filter "Ohne Wiedervorlage" lists running cases with nothing
   planned.
 - The history names documents, deadlines and parties. It is deleted with the client.
-- Clients don't see cases in the portal.
+- Clients see a case in the portal only after it was released there (see above).
 
 ## Time tracking and billing
 

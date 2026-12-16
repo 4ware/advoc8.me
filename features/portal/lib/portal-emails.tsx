@@ -1,6 +1,9 @@
 import PortalInvitationEmail from "@/features/portal/emails/portal-invitation"
 import PortalMessageEmail from "@/features/portal/emails/portal-message"
+import { noticeTexts, type NoticeKind } from "@/features/portal/lib/notice-texts"
 import { sendEmail } from "@/lib/email/send-email"
+
+export type { NoticeKind }
 
 // Names are free text, the subject has to stay a single line.
 const singleLine = (text: string) => text.replace(/\s+/g, " ")
@@ -23,26 +26,25 @@ export function sendPortalInvitation({
   })
 }
 
-/** Tells everyone about a new message or document. A failed email never fails the message. */
+/** Tells everyone that there is something new. A failed email never fails the work itself. */
 export async function sendMessageNotices({
   messageId,
   recipients,
   sender,
-  kind = "message",
+  kind,
   url,
 }: {
   messageId: string
   recipients: Array<{ userId: string; email: string }>
   sender: string
-  kind?: "message" | "document"
+  kind: NoticeKind
   url: string
 }) {
-  const label = kind === "document" ? "Neues Dokument" : "Neue Nachricht"
   const results = await Promise.allSettled(
     recipients.map(({ userId, email }) =>
       sendEmail({
         to: email,
-        subject: singleLine(`${label} von ${sender}`),
+        subject: singleLine(`${noticeTexts[kind].subject} von ${sender}`),
         template: <PortalMessageEmail sender={sender} kind={kind} url={url} />,
         idempotencyKey: `portal-message/${messageId}/${userId}`,
         category: "portal-message",

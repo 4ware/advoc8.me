@@ -9,6 +9,7 @@ import {
   type CaseDetail,
   type CaseInput,
   type CaseItem,
+  type CasePortalValues,
   type CaseQuery,
   type CaseStatusValues,
   type CreateCaseValues,
@@ -193,6 +194,11 @@ export async function getCase(db: Database, staff: Staff, caseId: string): Promi
     clientName: found.client.name,
     conflictStatus: found.client.conflictStatus,
     responsible: found.responsible,
+    portal: {
+      visible: row.visibleToClient,
+      note: row.clientNote,
+      noteAt: row.clientNoteAt?.getTime() ?? null,
+    },
     data: {
       title: row.title,
       area: row.area,
@@ -270,7 +276,7 @@ const getOpponentNames = (parties: Array<{ name: string }>) =>
   parties.map(({ name }) => name).join(", ")
 
 export function createCase(
-  db: Database,
+  db: Pick<Database, "transaction">,
   staff: Staff,
   { clientId, opponents, ...input }: CreateCaseValues
 ) {
@@ -341,6 +347,38 @@ export function updateCase(db: Database, staff: Staff, caseId: string, input: Ca
     await logCase(tx, caseId, staff.name, "updated")
     await logAction(tx, staff, owner, "case-changed")
     await saveVersion(tx, staff, "case", caseId, before)
+  })
+}
+
+/** Shows the client the case with a note, or hides it. Returns the client's id. */
+export function changeCasePortal(
+  db: Database,
+  staff: Staff,
+  caseId: string,
+  { visible, note }: CasePortalValues
+) {
+  return db.transaction(async (tx) => {
+    const { owner, current } = await openForChange(tx, staff, caseId)
+    const before = await takeSnapshot(tx, "case", caseId)
+    await tx
+      .update(legalCase)
+      .set({
+        visibleToClient: visible,
+        clientNote: note,
+        // The client sees how old the note is, so it only moves with its text.
+        ...(note === current.clientNote ? {} : { clientNoteAt: note ? new Date() : null }),
+      })
+      .where(eq(legalCase.id, caseId))
+    await logCase(
+      tx,
+      caseId,
+      staff.name,
+      "portal-changed",
+      visible ? "Im Portal sichtbar" : "Im Portal nicht sichtbar"
+    )
+    await logAction(tx, staff, owner, "case-changed")
+    await saveVersion(tx, staff, "case", caseId, before)
+    return owner.id
   })
 }
 
@@ -493,6 +531,7 @@ export async function describeCases(db: Database, clientId: string) {
     Sachverhalt: row.description,
     "Angelegt am": row.openedOn,
     "Abgeschlossen am": row.closedOn,
+    "Stand im Mandantenportal": row.visibleToClient ? row.clientNote : null,
     Notizen: notes
       .filter(({ note }) => note.caseId === row.id)
       .map(({ note }) => ({

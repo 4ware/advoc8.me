@@ -58,6 +58,7 @@ export const versionFieldLabels = {
   endedOn: "Mandat beendet am",
   privacyNoticeOn: "Datenschutzhinweise erhalten am",
   emailConsentOn: "Einwilligung E-Mail-Kommunikation am",
+  portal: "Im Mandantenportal",
   file: "Datei",
   shared: "Für den Mandanten freigegeben",
   contacts: "Kontakte",

@@ -4,6 +4,7 @@ import { FormMessage } from "@/components/form/form-message"
 import { Panel, PanelEmpty } from "@/components/panel"
 import { TextLink } from "@/components/text-link"
 import { CaseForm } from "@/features/cases/components/case-form"
+import { CasePortal } from "@/features/cases/components/case-portal"
 import { useUpdateCase } from "@/features/cases/hooks/use-cases"
 import { getCaseErrorMessage } from "@/features/cases/lib/case-error"
 import { caseInputSchema, type CaseDetail } from "@/features/cases/types/case"
@@ -53,6 +54,7 @@ export function CaseOverview({ item }: { item: CaseDetail }) {
   return (
     <div className="flex flex-col gap-5">
       {item.status === "closed" ? null : <NextTasks item={item} />}
+      <CasePortal item={item} />
       <CaseForm
         defaultValues={item.data}
         clientId={item.clientId}

@@ -14,13 +14,18 @@ import {
   type DataExport,
 } from "@/features/clients/types/client"
 import { describeDocuments } from "@/features/documents/lib/document-service"
+import { describeIntakes } from "@/features/intake/lib/intake-service"
 import { listTasks } from "@/features/tasks/lib/task-service"
 import { taskKindLabels, taskStatusLabels } from "@/features/tasks/types/task"
 import { describeVersions } from "@/features/versions/lib/version-service"
 import type { Database } from "@/lib/db"
 
-/** The client's own details with German names, as they appear in an export. */
-export function describeClientData(data: ClientInput) {
+type Contact = Omit<
+  ClientInput,
+  "notes" | "responsibleUserId" | "privacyNoticeOn" | "emailConsentOn"
+>
+
+export function describeContact(data: Contact) {
   return {
     Art: clientTypeLabels[data.type],
     Anrede: data.salutation,
@@ -36,6 +41,13 @@ export function describeClientData(data: ClientInput) {
     Postleitzahl: data.postalCode,
     Ort: data.city,
     Land: data.country,
+  }
+}
+
+/** The client's own details with German names, as they appear in an export. */
+export function describeClientData(data: ClientInput) {
+  return {
+    ...describeContact(data),
     "Datenschutzhinweise erhalten am": data.privacyNoticeOn,
     "Einwilligung E-Mail-Kommunikation am": data.emailConsentOn,
   }
@@ -105,6 +117,7 @@ export async function exportClient(
       Akten: await describeCases(db, clientId),
       Abrechnung: await describeBilling(db, clientId),
       Dokumente: await describeDocuments(db, clientId),
+      Mandatsaufnahmen: await describeIntakes(db, clientId, { hideOpponents: true }),
       Änderungen: await describeVersions(db, clientId),
       Portalzugänge: detail.portalAccess.map(({ email, acceptedAt }) => ({
         "E-Mail": email,

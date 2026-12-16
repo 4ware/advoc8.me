@@ -8,10 +8,17 @@ import { useSendMessage } from "@/features/portal/hooks/use-portal"
 import { portalMessageSchema } from "@/features/portal/types/portal"
 import { useAppForm } from "@/hooks/use-app-form"
 
-export function PortalMessageForm({ clientId }: { clientId: string }) {
+/** `subject` is filled in when answering; give the form a new `key` with it. */
+export function PortalMessageForm({
+  clientId,
+  subject = "",
+}: {
+  clientId: string
+  subject?: string
+}) {
   const send = useSendMessage(clientId)
   const form = useAppForm({
-    defaultValues: { subject: "", content: "" },
+    defaultValues: { subject, content: "" },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: portalMessageSchema },
     onSubmit: async ({ value, formApi }) => {
@@ -20,7 +27,8 @@ export function PortalMessageForm({ clientId }: { clientId: string }) {
       } catch {
         return // Shown through `send.error`.
       }
-      formApi.reset()
+      // Empty, also after an answer that started with a subject.
+      formApi.reset({ subject: "", content: "" }, { keepDefaultValues: true })
     },
   })
 

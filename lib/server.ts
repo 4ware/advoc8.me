@@ -6,6 +6,7 @@ import { caseApi } from '@/features/cases/api'
 import { clientApi } from '@/features/clients/api'
 import { controllingApi } from '@/features/controlling/api'
 import { documentApi, templateApi } from '@/features/documents/api'
+import { intakeApi } from '@/features/intake/api'
 import { organizationApi } from '@/features/organization/api'
 import { portalApi } from '@/features/portal/api'
 import { reminderApi, taskApi } from '@/features/tasks/api'
@@ -46,6 +47,7 @@ const app = new Elysia({ prefix: '/api' })
   .use(teamApi)
   .use(clientApi)
   .use(caseApi)
+  .use(intakeApi)
   .use(portalApi)
   .use(documentApi)
   .use(templateApi)
