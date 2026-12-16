@@ -25,7 +25,14 @@ if (typeof document === "undefined") {
   // streams, and its Request drops cookies like a browser does.
   const { ReadableStream, TransformStream, WritableStream, Headers, Request, Response, fetch } =
     globalThis
-  GlobalRegistrator.register({ url: "http://localhost:3000" })
+  GlobalRegistrator.register({
+    url: "http://localhost:3000",
+    // Clicking a download would otherwise leave the page, which a browser doesn't
+    // do, and break the next test file of the same process.
+    settings: {
+      navigation: { disableMainFrameNavigation: true, disableFallbackToSetURL: true },
+    },
+  })
   Object.assign(globalThis, {
     ReadableStream,
     TransformStream,

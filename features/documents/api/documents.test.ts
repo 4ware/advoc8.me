@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, spyOn, test } from "bun:test"
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
 import { eq } from "drizzle-orm"
 import { Elysia } from "elysia"
 import { createAuthApi } from "@/features/auth/api"
@@ -24,6 +24,9 @@ const anna = "anna@advoc8.test"
 let db: Database
 let app: { handle: (request: Request) => Promise<Response> }
 let cookie: string
+
+// Also when a test fails before it restores them itself.
+afterEach(() => mock.restore())
 
 beforeEach(async () => {
   clearSentEmails()

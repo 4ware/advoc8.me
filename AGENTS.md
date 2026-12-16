@@ -65,6 +65,7 @@ Always add unit and integration tests for everything you build, plus Playwright 
 - **DOM test boilerplate:** every test file that renders components must start with `import "@/tests/setup"` (registers happy-dom + jest-dom matchers) **before** importing `@testing-library/*`.
 - **No `screen`:** bun evaluates test-file imports before the DOM is registered, so `screen`'s module-level binding is broken. Use the queries returned by `render()` (`const { getByRole } = render(...)`) or `within(document.body)`.
 - **Explicit cleanup:** RTL auto-cleanup only registers in the first test file under bun. Every DOM test file adds `afterEach(cleanup)` (importing `afterEach` from `bun:test` and `cleanup` from `@testing-library/react`).
+- **No leftovers:** test files share one process. Whatever a test changes globally (spies, `process.env`, the address of the page) it restores in `afterEach`, not at its end, where a failure would skip it.
 - Scripts: `npm run test` (bun test, files in parallel), `npm run test:watch` (bun test --watch), `npm run test:e2e` (Playwright, auto-starts `next dev`), `npm run typecheck`.
 
 # Auth and database: Better Auth + Drizzle (project convention)

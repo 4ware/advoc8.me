@@ -183,8 +183,8 @@ await sendEmail({
 
 - `bun run test`: unit and integration tests. Database tests run the migrations
   on an in-memory Postgres (`createTestDb()` from `@/tests/db`). It is shared and emptied
-  for every test; a test that changes the schema uses `createSeparateTestDb()`. Files run
-  in parallel, one worker per processor core.
+  for every test; a test that changes the schema uses `createSeparateTestDb()`. `bun run test`
+  runs files in parallel, one worker per processor core.
 - `bun run test:e2e`: Playwright. It uses the database from `.env` and deletes the
   `@advoc8.test` users it creates.
 - `bun test <path>` runs single files or folders, `bunx playwright test <path>` single
