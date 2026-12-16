@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia'
 import { z } from 'zod'
+import { aiApi } from '@/features/ai/api'
 import { authApi } from '@/features/auth/api'
 import { billingApi } from '@/features/billing/api'
 import { caseApi } from '@/features/cases/api'
@@ -12,6 +13,7 @@ import { portalApi } from '@/features/portal/api'
 import { reminderApi, taskApi } from '@/features/tasks/api'
 import { teamApi } from '@/features/team/api'
 import { versionApi } from '@/features/versions/api'
+import { workflowApi } from '@/features/workflows/api'
 import { createOpenApi } from '@/lib/openapi'
 
 /**
@@ -57,6 +59,8 @@ const app = new Elysia({ prefix: '/api' })
   .use(organizationApi)
   .use(versionApi)
   .use(controllingApi)
+  .use(aiApi)
+  .use(workflowApi)
   .get(
     '/health',
     (): HealthResponse => ({

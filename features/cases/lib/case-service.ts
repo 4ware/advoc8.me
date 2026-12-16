@@ -28,6 +28,7 @@ import { recordConflictCheck } from "@/features/clients/lib/conflict-service"
 import { getToday } from "@/features/clients/lib/retention"
 import { takeSnapshot } from "@/features/versions/lib/snapshot"
 import { saveVersion } from "@/features/versions/lib/version-service"
+import { runWorkflows } from "@/features/workflows/lib/run-workflows"
 import type { Database } from "@/lib/db"
 import {
   caseCounter,
@@ -327,6 +328,13 @@ export function createCase(
       await checkConflicts(tx, staff, owner)
     }
     await saveVersion(tx, staff, "case", created.id, null)
+    await runWorkflows(tx, staff, {
+      trigger: "case-opened",
+      subjectId: created.id,
+      clientId,
+      caseId: created.id,
+      area: input.area,
+    })
     return created
   })
 }
@@ -417,6 +425,15 @@ export function changeCaseStatus(
     )
     await logAction(tx, staff, owner, "case-changed")
     await saveVersion(tx, staff, "case", caseId, before)
+    if (status === "closed") {
+      await runWorkflows(tx, staff, {
+        trigger: "case-closed",
+        subjectId: caseId,
+        clientId: current.clientId,
+        caseId,
+        area: current.area,
+      })
+    }
   })
 }
 

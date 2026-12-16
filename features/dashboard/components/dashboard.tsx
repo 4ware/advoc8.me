@@ -1,3 +1,4 @@
+import { SuggestionsPanel } from "@/features/ai/components/suggestions-panel"
 import { DashboardStats } from "@/features/dashboard/components/dashboard-stats"
 import { RecentCasesPanel } from "@/features/dashboard/components/recent-cases-panel"
 import { TodayPanel } from "@/features/dashboard/components/today-panel"
@@ -32,6 +33,7 @@ export function Dashboard({
       {workspace ? (
         <div className="mt-7 flex flex-col gap-5">
           <DashboardStats />
+          <SuggestionsPanel />
           <PortalNewsPanel />
           <RecentCasesPanel />
           <TodayPanel />

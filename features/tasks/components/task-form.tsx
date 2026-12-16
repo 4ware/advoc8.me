@@ -30,6 +30,7 @@ export function TaskForm({
   defaultValues,
   clientName,
   isNew = false,
+  period = null,
   submitLabel,
   message,
   onSubmit,
@@ -37,6 +38,8 @@ export function TaskForm({
   defaultValues: TaskInput
   clientName: string
   isNew?: boolean
+  /** Fills the calculator when the start of the period isn't known yet. */
+  period?: React.ComponentProps<typeof DeadlineCalculator>["initial"]
   submitLabel: string
   /** Shown above the button: an error or success. */
   message?: React.ReactNode
@@ -125,7 +128,7 @@ export function TaskForm({
                       )}
                     </form.AppField>
                     <DeadlineCalculator
-                      initial={defaultValues.calculation}
+                      initial={defaultValues.calculation ?? period}
                       onCalculate={(calculation, preset) => {
                         const { dueOn } = calculateDeadline(calculation)
                         form.setFieldValue("calculation", calculation)

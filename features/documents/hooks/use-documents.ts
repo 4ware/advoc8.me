@@ -8,6 +8,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query"
+import { analyzeIfWanted } from "@/features/ai/hooks/use-ai"
 import { casesKey } from "@/features/cases/lib/query-key"
 import { unwrapDocument } from "@/features/documents/lib/document-error"
 import { readText } from "@/features/documents/lib/read-text"
@@ -57,6 +58,14 @@ export function useDocumentFile(id: string, version: number, enabled: boolean) {
   })
 }
 
+export function useDocumentText(id: string, version: number, enabled: boolean) {
+  return useQuery({
+    queryKey: [...documentsKey, "text", id, version],
+    queryFn: () => unwrapDocument(documents({ id }).versions({ version }).text.get()),
+    enabled,
+  })
+}
+
 export function useDownload(id: string) {
   return useMutation({
     mutationFn: async (version: { number: number; fileName: string; fileType: FileType }) =>
@@ -71,14 +80,17 @@ const readKey = ["read-text"]
 async function readFiles(queryClient: QueryClient, files: Unread[]) {
   let failed = 0
   for (const { id, version, fileType } of files) {
+    let isRead = false
     try {
       const text = await readText(fileType, await getFile(id, version))
       await unwrapDocument(documents({ id }).versions({ version }).text.put({ text }))
+      isRead = text.trim() !== ""
     } catch (error) {
       console.error("Text could not be read", error)
       failed++
     }
     await queryClient.invalidateQueries({ queryKey: documentsKey })
+    if (isRead) await analyzeIfWanted(queryClient, id)
   }
   if (failed) throw new Error("Some files could not be read")
 }

@@ -34,8 +34,17 @@ import {
 import { notifyPortalUsers } from "@/features/portal/lib/portal-notices"
 import { takeSnapshot } from "@/features/versions/lib/snapshot"
 import { saveVersion } from "@/features/versions/lib/version-service"
+import { runWorkflows } from "@/features/workflows/lib/run-workflows"
 import type { Database } from "@/lib/db"
-import { client, document, documentVersion, invoice, legalCase, organization } from "@/lib/db/schema"
+import {
+  client,
+  document,
+  documentAnalysis,
+  documentVersion,
+  invoice,
+  legalCase,
+  organization,
+} from "@/lib/db/schema"
 import { getStorage } from "@/lib/storage"
 
 const isCurrent = and(
@@ -235,6 +244,15 @@ export async function getDocument(
   }
 }
 
+/** For a form that starts from a document of the Kanzlei. */
+export async function findDocumentTitle(db: Database, organizationId: string, documentId: string) {
+  const [row] = await db
+    .select({ title: document.title })
+    .from(document)
+    .where(and(eq(document.id, documentId), eq(document.organizationId, organizationId)))
+  return row?.title ?? null
+}
+
 async function findClient(tx: Transaction, staff: Staff, clientId: string) {
   const [row] = await tx
     .select()
@@ -378,6 +396,9 @@ export function createDocument(
       await keepFile(tx, fileKey)
       await logDocument(tx, staff, { ...place, title }, "document-added")
       await saveVersion(tx, staff, "document", created.id, null)
+      const event = { subjectId: created.id, ...place }
+      if (fromClient) await runWorkflows(tx, staff, { trigger: "client-upload", ...event })
+      await runWorkflows(tx, staff, { trigger: "document-filed", ...event, category })
       await afterSave?.(tx, created.id)
       return { id: created.id, version: 1, fileType: version.fileType }
     })
@@ -505,6 +526,11 @@ export async function readFile(
   return getStorage().get(fileKey)
 }
 
+export async function getText(db: Database, staff: Staff, documentId: string, number: number) {
+  const { text } = await findVersion(db, staff, documentId, number)
+  return { text }
+}
+
 /** Saves the text that the browser has read from the file, for the search. */
 export async function saveText(
   db: Database,
@@ -576,6 +602,15 @@ async function changeDocument(
     isOtherCase ? "document-added" : "document-changed"
   )
   await saveVersion(tx, staff, "document", current.id, before)
+  if (current.category !== next.category) {
+    await runWorkflows(tx, staff, {
+      trigger: "document-filed",
+      subjectId: current.id,
+      clientId: next.clientId,
+      caseId: next.caseId,
+      category: next.category,
+    })
+  }
 }
 
 export function updateDocument(
@@ -712,12 +747,19 @@ export async function readSharedFile(db: Database, clientId: string, documentId:
 /** For a request for information; the files are handed over separately. */
 export async function describeDocuments(db: Database, clientId: string) {
   const rows = await db
-    .select({ document, version: documentVersion })
+    .select({ document, version: documentVersion, summary: documentAnalysis.summary })
     .from(document)
     .innerJoin(documentVersion, isCurrent)
+    .leftJoin(
+      documentAnalysis,
+      and(
+        eq(documentAnalysis.documentId, document.id),
+        eq(documentAnalysis.version, document.currentVersion)
+      )
+    )
     .where(eq(document.clientId, clientId))
     .orderBy(document.createdAt)
-  return rows.map(({ document: row, version }) => ({
+  return rows.map(({ document: row, version, summary }) => ({
     Bezeichnung: row.title,
     Art: documentCategoryLabels[row.category],
     Datei: version.fileName,
@@ -726,5 +768,6 @@ export async function describeDocuments(db: Database, clientId: string) {
     "Vom Mandanten hochgeladen": row.fromClient,
     "Angelegt am": row.createdAt.toISOString(),
     "Freigegeben am": row.sharedAt?.toISOString() ?? null,
+    "Zusammenfassung durch KI": summary,
   }))
 }

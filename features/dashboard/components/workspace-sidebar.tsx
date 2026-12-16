@@ -1,4 +1,4 @@
-import { Building2Icon, ChartNoAxesColumnIcon, MessagesSquareIcon, UserCogIcon } from "lucide-react"
+import { Building2Icon, ChartNoAxesColumnIcon, MessagesSquareIcon, UserCogIcon, WorkflowIcon } from "lucide-react"
 import Link from "next/link"
 import { Logo } from "@/components/logo"
 import { workspaceNavigation } from "@/features/dashboard/lib/navigation"
@@ -28,6 +28,12 @@ export function WorkspaceSidebar({
                 label: "Controlling",
                 href: "/controlling",
                 icon: ChartNoAxesColumnIcon,
+              },
+              {
+                id: "automation",
+                label: "Automatisierung",
+                href: "/automation",
+                icon: WorkflowIcon,
               },
               { id: "team", label: "Team", href: "/team", icon: UserCogIcon },
               {

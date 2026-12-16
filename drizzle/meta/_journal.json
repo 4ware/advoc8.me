@@ -85,6 +85,13 @@
       "when": 1797407217202,
       "tag": "0011_client_portal",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797410573942,
+      "tag": "0012_ai_workflows",
+      "breakpoints": true
     }
   ]
 }

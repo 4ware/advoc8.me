@@ -328,29 +328,42 @@ function toColumns(input: TaskInput) {
   }
 }
 
-export function createTask(db: Database, staff: Staff, input: TaskInput) {
+/** For changes that add a task along the way, in their own transaction. */
+export async function insertTask(tx: Transaction, staff: Staff, input: TaskInput) {
+  if (input.assigneeUserId && !(await findAssignee(tx, staff, input.assigneeUserId))) {
+    throw new TaskError("INVALID_REFERENCE")
+  }
+  if (input.clientId && !(await findClient(tx, staff, input.clientId))) {
+    throw new TaskError("INVALID_REFERENCE")
+  }
+  const columns = toColumns(input)
+  await checkCase(tx, staff, columns)
+  const [created] = await tx
+    .insert(task)
+    .values({
+      ...columns,
+      organizationId: staff.organizationId,
+      createdBy: staff.name,
+      enteredByUserId: staff.userId,
+    })
+    .returning({ id: task.id })
+  const due = `Fällig am ${formatDate(input.dueOn)}`
+  await logTask(tx, created.id, staff.name, "created", due)
+  await logInCase(tx, staff, columns, "task-added", due)
+  await saveVersion(tx, staff, "task", created.id, null)
+  return created
+}
+
+export function createTask(
+  db: Database,
+  staff: Staff,
+  input: TaskInput,
+  /** Runs in the same transaction; if it throws, nothing is saved. */
+  afterSave?: (tx: Transaction, taskId: string) => Promise<void>
+) {
   return db.transaction(async (tx) => {
-    if (input.assigneeUserId && !(await findAssignee(tx, staff, input.assigneeUserId))) {
-      throw new TaskError("INVALID_REFERENCE")
-    }
-    if (input.clientId && !(await findClient(tx, staff, input.clientId))) {
-      throw new TaskError("INVALID_REFERENCE")
-    }
-    const columns = toColumns(input)
-    await checkCase(tx, staff, columns)
-    const [created] = await tx
-      .insert(task)
-      .values({
-        ...columns,
-        organizationId: staff.organizationId,
-        createdBy: staff.name,
-        enteredByUserId: staff.userId,
-      })
-      .returning({ id: task.id })
-    const due = `Fällig am ${formatDate(input.dueOn)}`
-    await logTask(tx, created.id, staff.name, "created", due)
-    await logInCase(tx, staff, columns, "task-added", due)
-    await saveVersion(tx, staff, "task", created.id, null)
+    const created = await insertTask(tx, staff, input)
+    await afterSave?.(tx, created.id)
     return created
   })
 }

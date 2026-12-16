@@ -8,6 +8,7 @@ import {
   generateDocument,
   generateVersion,
   getDocument,
+  getText,
   linkDocument,
   listDocuments,
   readFile,
@@ -173,6 +174,15 @@ export const createDocumentApi = (resolveDeps: () => DocumentApiDeps) =>
         params: versionParams,
         response: { ...errors, 200: savedSchema },
         detail: detail("Make an old version the current one again"),
+      }
+    )
+    .get(
+      "/:id/versions/:version/text",
+      async ({ db, staff, params }) => getText(db, staff, params.id, params.version),
+      {
+        params: versionParams,
+        response: { ...errors, 200: recognizedTextSchema },
+        detail: detail("The text of a version, as the search knows it"),
       }
     )
     .put(

@@ -115,9 +115,18 @@ Always add unit and integration tests for everything you build, plus Playwright 
 - Upload files with `useUploader()` and `<FileUploader>` (Uppy). This is an exception to Eden, because `fetch` reports no upload progress. Keep automatic retries off: a lost answer would save the file twice.
 - Versions are never changed or deleted one by one; add a new one instead.
 - Clients see only `sharedVersion`, never the current version by default.
-- Document contents stay in house: text recognition and preview run in the browser with the files in `public/vendor`. Never send them to another service without asking.
+- Document contents stay in house: text recognition and preview run in the browser with the files in `public/vendor`. The only exception is the AI in `features/ai`, once the Kanzlei has switched it on. Never send them to another service without asking.
 - A search result must say when documents are not searchable yet (`unread`) or the list is cut off.
 - Storage tests use `storedFiles` from `@/tests/storage`; E2E tests remove their files with `deleteFiles()` before `deleteAccount()`.
+
+# AI and workflows (project convention)
+
+- Ask AI only through `features/ai/lib/ai-service.ts`: it checks that the Kanzlei has switched AI on, the daily limit and the Kanzlei of the document. The provider is Mistral, only through the EU endpoint and with a pinned model (`assistant.ts`).
+- Every answer is a suggestion someone has to accept. AI never enters or calculates deadlines: periods come from `deadlinePresets`, the calculation from `calculateDeadline()`.
+- Validate answers with zod, treat them and the documents as untrusted, and check quotes against the text. Finding nothing is never shown as an all-clear.
+- Names and addresses of clients go into drafts as placeholders and are filled in by us.
+- Tests never ask the real service: use `createFakeAssistant()` from `@/tests/assistant`. `bun run ai:check` does, with an invented letter only.
+- Workflows start with `runWorkflows()` in the transaction of the change that sets them off. They create tasks and follow-ups, never deadlines, and run once per subject (`workflow_run`).
 
 # Time tracking and billing (project convention)
 
