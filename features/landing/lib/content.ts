@@ -7,6 +7,8 @@ import type {
   PreviewStat,
 } from "@/features/landing/types/landing"
 
+export const projectUrl = "https://github.com/4ware/advoc8.me"
+
 /** Of the software, as in `LICENSE`. */
 export const license = {
   name: "AGPL-3.0",
