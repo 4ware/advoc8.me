@@ -10,7 +10,7 @@
     "prebuild": "node scripts/copy-assets.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 0",
     "test": "bun test --parallel --no-isolate --timeout 20000",
     "test:coverage": "bun run test --coverage --coverage-reporter=lcov && bun scripts/check-coverage.ts",
     "test:watch": "bun test --watch",

@@ -257,12 +257,15 @@ describe("Portal", () => {
   test("shows clients their own data and lets them download it", async () => {
     const requests: string[] = []
     let isBroken = false
+    let answer = () => {}
+    const answered = new Promise<void>((resolve) => (answer = resolve))
     fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (
       input: RequestInfo | URL,
       init?: RequestInit
     ) => {
       if ((init?.method ?? "GET") === "GET") return Response.json([portalClient])
       requests.push(new URL(String(input)).pathname)
+      await answered
       return isBroken
         ? Response.json({ code: "FAILED" }, { status: 500 })
         : Response.json({ fileName: "daten.json", data: { Name: "Anna Schmidt" } })
@@ -280,6 +283,10 @@ describe("Portal", () => {
 
       const download = panel.getByRole("button", { name: "Daten herunterladen" })
       await userEvent.click(download)
+      // A second click must not ask again while the first is under way.
+      await waitFor(() => expect(download).toBeDisabled())
+      await userEvent.click(download)
+      answer()
       await waitFor(() => expect(files).toHaveLength(1))
       expect(requests).toEqual(["/api/portal/c1/export"])
       expect(JSON.parse(await files[0].text())).toEqual({ Name: "Anna Schmidt" })

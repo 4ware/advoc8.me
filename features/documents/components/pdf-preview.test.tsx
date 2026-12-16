@@ -1,5 +1,5 @@
 import "@/tests/setup"
-import { cleanup, render } from "@testing-library/react"
+import { cleanup, render, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { PDFDocumentLoadingTask } from "pdfjs-dist"
 import { afterEach, expect, mock, spyOn, test } from "bun:test"
@@ -75,4 +75,42 @@ test("frees the document when it is closed", async () => {
   expect(destroy).not.toHaveBeenCalled()
   unmount()
   expect(destroy).toHaveBeenCalledTimes(1)
+})
+
+test("frees the document when it is closed before it has opened", async () => {
+  const destroy = mock(async () => {})
+  let open: (task: PDFDocumentLoadingTask) => void = () => {}
+  spyOn(pdf, "openPdf").mockReturnValue(new Promise((resolve) => (open = resolve)))
+  const { unmount } = render(<PdfPreview data={data} />)
+  unmount()
+  open({ promise: new Promise(() => {}), destroy } as unknown as PDFDocumentLoadingTask)
+  await waitFor(() => expect(destroy).toHaveBeenCalledTimes(1))
+})
+
+test("doesn't draw a page that was left before it was ready", async () => {
+  const drawn: number[] = []
+  const ready: Array<() => void> = []
+  serve(
+    Promise.resolve({
+      numPages: 2,
+      getPage: (number: number) =>
+        new Promise((resolve) =>
+          ready.push(() =>
+            resolve({
+              getViewport: () => ({ width: 100, height: 140 }),
+              render: () => {
+                drawn.push(number)
+                return { promise: Promise.resolve(), cancel: () => {} }
+              },
+            })
+          )
+        ),
+    })
+  )
+  const { findByRole, getByRole } = render(<PdfPreview data={data} />)
+  await findByRole("img", { name: "Seite 1 von 2" })
+  await userEvent.click(getByRole("button", { name: "Nächste Seite" }))
+  ready.forEach((answer) => answer())
+  await waitFor(() => expect(drawn).toContain(2))
+  expect(drawn).toEqual([2])
 })

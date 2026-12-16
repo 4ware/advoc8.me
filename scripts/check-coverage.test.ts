@@ -13,6 +13,12 @@ test("adds up all files except tests", () => {
   expect(sumCoverage(report)).toEqual({ lines: 50, functions: 50 })
 })
 
+test("counts files that no test loads as not covered", () => {
+  const report = record("lib/a.ts", [90, 90], [1, 1])
+  const sources = { "lib/a.ts": "loaded\n".repeat(90), "lib/new.ts": "code\n\n".repeat(10) }
+  expect(sumCoverage(report, sources)).toEqual({ lines: 90, functions: 100 })
+})
+
 test("fails below a floor and for an empty report", () => {
   expect(findGaps({ lines: 100, functions: 100 })).toEqual([])
   expect(findGaps({ lines: 1, functions: 100 })).toEqual(["lines"])
