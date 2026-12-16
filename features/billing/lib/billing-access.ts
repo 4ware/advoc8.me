@@ -27,6 +27,17 @@ export async function openCase(tx: Transaction, staff: Staff, caseId: string) {
   return { owner, current }
 }
 
+/** Finds a client of the Kanzlei and keeps it from being deleted meanwhile. */
+export async function openClient(tx: Transaction, staff: Staff, clientId: string) {
+  const [owner] = await tx
+    .select()
+    .from(client)
+    .where(and(eq(client.id, clientId), eq(client.organizationId, staff.organizationId)))
+    .for("key share")
+  if (!owner) throw new BillingError("NOT_FOUND")
+  return owner
+}
+
 /** Writes the history of the case and, without details, the client's log. */
 export async function logBilling(
   tx: Transaction,

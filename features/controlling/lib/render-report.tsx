@@ -39,6 +39,7 @@ export type Report = {
   people: Person[]
   receivables: Receivables
   cases: CaseFigures[]
+  unassignedMinutes: number
   statistics: Statistics
 }
 /** More would be a list, not a report; the CSV files have them all. */
@@ -247,6 +248,9 @@ export async function renderReport(report: Report) {
             <Text style={styles.note}>
               Kosten sind die erfassten Stunden zu den heute hinterlegten internen Kostensätzen. Ein
               Strich bedeutet, dass ein Kostensatz fehlt.
+              {report.unassignedMinutes
+                ? ` Nicht enthalten sind ${formatHours(report.unassignedMinutes)}, die ohne Akte erfasst sind.`
+                : ""}
             </Text>
           </Section>
 

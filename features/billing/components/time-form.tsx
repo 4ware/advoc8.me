@@ -10,6 +10,7 @@ import { useCreateTime, useUpdateTime } from "@/features/billing/hooks/use-billi
 import { getBillingErrorMessage } from "@/features/billing/lib/billing-error"
 import { activities, activityLabels, type TimeEntry } from "@/features/billing/types/billing"
 import { timeFormSchema, type TimeFormValues } from "@/features/billing/types/forms"
+import { CaseSelect } from "@/features/cases/components/case-select"
 import { useCases } from "@/features/cases/hooks/use-cases"
 import { getToday } from "@/features/clients/lib/retention"
 import { useAppForm } from "@/hooks/use-app-form"
@@ -75,14 +76,19 @@ function toFormValues(entry?: TimeEntry, timerMinutes?: number): TimeFormValues 
   }
 }
 
-/** Records time or changes an entry. Without a case, it asks for one. */
+/**
+ * Records time or changes an entry. With only a client, the case is optional and
+ * can be chosen later; without either, it asks for a case.
+ */
 export function TimeForm({
   caseId: fixedCaseId,
+  clientId,
   entry,
   timerMinutes,
   onDone,
 }: {
   caseId?: string
+  clientId?: string
   entry?: TimeEntry
   /** Set when booking the timer of the case. */
   timerMinutes?: number
@@ -99,14 +105,18 @@ export function TimeForm({
     validators: { onDynamic: timeFormSchema },
     onSubmit: async ({ value }) => {
       const input = timeFormSchema.parse(value)
-      if (!caseId) {
+      if (!caseId && !clientId) {
         setIsCaseMissing(true)
         return
       }
       try {
         await (entry
-          ? update.mutateAsync(input)
-          : create.mutateAsync({ ...input, caseId, fromTimer: timerMinutes !== undefined }))
+          ? update.mutateAsync({ ...input, caseId: caseId || undefined })
+          : create.mutateAsync({
+              ...input,
+              ...(caseId ? { caseId } : { clientId }),
+              fromTimer: timerMinutes !== undefined,
+            }))
       } catch {
         return // Shown through `error`.
       }
@@ -123,7 +133,23 @@ export function TimeForm({
       }}
     >
       {error ? <FormMessage>{getBillingErrorMessage(error)}</FormMessage> : null}
-      {fixedCaseId ? null : (
+      {fixedCaseId ? null : clientId ? (
+        <div className="flex flex-col gap-2">
+          <CaseSelect
+            clientId={clientId}
+            value={caseId}
+            onChange={(id) => {
+              setCaseId(id)
+              // The case may have a rate of its own, so it is looked up again.
+              if (entry) form.setFieldValue("hourlyRate", id ? "" : toMoneyInput(entry.hourlyRate))
+            }}
+          />
+          <p className="text-xs text-muted-foreground">
+            Abrechnen lässt sich die Zeit erst, wenn sie einer Akte zugeordnet ist. Das geht auch
+            später.
+          </p>
+        </div>
+      ) : (
         <CaseSearch
           value={caseId}
           onChange={(id) => {

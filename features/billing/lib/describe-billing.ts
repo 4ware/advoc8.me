@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm"
+import { asc, eq, or } from "drizzle-orm"
 import {
   activityLabels,
   billingModelLabels,
@@ -25,8 +25,8 @@ export async function describeBilling(db: Database, clientId: string) {
     db
       .select({ entry: timeEntry, reference: legalCase.reference })
       .from(timeEntry)
-      .innerJoin(legalCase, eq(legalCase.id, timeEntry.caseId))
-      .where(eq(legalCase.clientId, clientId))
+      .leftJoin(legalCase, eq(legalCase.id, timeEntry.caseId))
+      .where(or(eq(legalCase.clientId, clientId), eq(timeEntry.clientId, clientId)))
       .orderBy(asc(timeEntry.performedOn)),
     db
       .select({ invoice, reference: legalCase.reference })

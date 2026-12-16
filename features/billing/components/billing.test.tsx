@@ -16,6 +16,7 @@ import type { ClientDetail } from "@/features/clients/types/client"
 import { renderWithProviders } from "@/tests/render"
 import { CaseBilling } from "./case-billing"
 import { ClientRatesPanel } from "./client-rates"
+import { ClientTimesPanel } from "./client-times"
 import { InvoiceList } from "./invoice-list"
 import { InvoiceView } from "./invoice-view"
 import { BillingSettingsPanel } from "./settings-form"
@@ -61,7 +62,7 @@ const sent = (calls: Call[], method: string, path: string) =>
   calls.filter((call) => call.method === method && call.path === path).map(({ body }) => body)
 
 const rates = { lawyer: 320_00, employee: null, trainee: 120_00 }
-const item = { id: "k1", status: "open" } as CaseDetail
+const item = { id: "k1", clientId: "c1", status: "open" } as CaseDetail
 const timer = (more: Partial<Timer> = {}): Timer => ({
   caseId: "k1",
   caseReference: "12/26",
@@ -72,6 +73,8 @@ const timer = (more: Partial<Timer> = {}): Timer => ({
 })
 const entry = (more: Partial<TimeEntry> = {}): TimeEntry => ({
   id: "z1",
+  clientId: "c1",
+  clientName: "Anna Schmidt",
   caseId: "k1",
   caseReference: "12/26",
   caseTitle: "Schmidt ./. Nordbau",
@@ -269,6 +272,66 @@ describe("times", () => {
     await user.click(dialog.getByRole("button", { name: "Zeit speichern" }))
     expect(await dialog.findByText("Bitte wählen Sie eine Akte aus.")).toBeInTheDocument()
     expect(sent(calls, "POST", "billing/times")).toEqual([])
+  })
+})
+
+describe("client times", () => {
+  const client = { id: "c1", name: "Anna Schmidt" } as ClientDetail
+  const unassigned = entry({ caseId: null, caseReference: null, caseTitle: null })
+  const cases = {
+    cases: [{ id: "k1", clientId: "c1", reference: "12/26", title: "Schmidt ./. Nordbau", status: "open" }],
+    total: 1,
+  }
+  const listed = { entries: [unassigned], total: 1, minutes: 66, billableMinutes: 66 }
+
+  test("are recorded without a case", async () => {
+    const calls = serve({ cases, "POST billing/times": { id: "z9" } })
+    const view = renderWithProviders(<ClientTimesPanel client={client} />)
+    const user = userEvent.setup()
+    expect(await view.findByText("Noch keine Zeiten erfasst.")).toBeInTheDocument()
+    expect(calls.find(({ path }) => path === "billing/times")!.search).toBe("?clientId=c1")
+    await user.click(view.getByRole("button", { name: "Zeit erfassen" }))
+    const dialog = within(await within(document.body).findByRole("dialog"))
+    expect(dialog.getByLabelText("Akte (optional)")).toHaveValue("")
+    await user.type(dialog.getByLabelText(/^Beschreibung/), "Erstgespräch")
+    await user.type(dialog.getByLabelText("Dauer (Std.)"), "0:30")
+    await user.click(dialog.getByRole("button", { name: "Zeit speichern" }))
+    await waitFor(() => expect(sent(calls, "POST", "billing/times")).toHaveLength(1))
+    const [body] = sent(calls, "POST", "billing/times")
+    expect(body).toMatchObject({ clientId: "c1", minutes: 30, fromTimer: false })
+    expect(body).not.toHaveProperty("caseId")
+  })
+
+  test("are assigned to a case at its rate", async () => {
+    const calls = serve({ cases, "billing/times": listed })
+    const view = renderWithProviders(<ClientTimesPanel client={client} />)
+    const user = userEvent.setup()
+    expect(await view.findByText(/^Ohne Akte/)).toBeInTheDocument()
+    await user.click(view.getByRole("button", { name: /bearbeiten$/ }))
+    const dialog = within(await within(document.body).findByRole("dialog"))
+    expect(dialog.getByLabelText("Satz in €")).toHaveValue("300,00")
+    await dialog.findByRole("option", { name: "12/26 Schmidt ./. Nordbau" })
+    await user.selectOptions(dialog.getByLabelText("Akte (optional)"), "k1")
+    expect(dialog.getByLabelText("Satz in €")).toHaveValue("")
+    await user.click(dialog.getByRole("button", { name: "Änderungen speichern" }))
+    await waitFor(() => expect(sent(calls, "PATCH", "billing/times/z1")).toHaveLength(1))
+    expect(sent(calls, "PATCH", "billing/times/z1")[0]).toMatchObject({ caseId: "k1", hourlyRate: null })
+  })
+
+  test("without a case are pointed out where invoices are written", async () => {
+    serve({ "billing/times": listed })
+    const view = renderWithProviders(<CaseBilling item={item} />)
+    expect(await view.findByRole("link", { name: "Ansehen und zuordnen" })).toHaveAttribute(
+      "href",
+      "/clients/c1?tab=times"
+    )
+  })
+
+  test("give no false all-clear when loading fails", async () => {
+    serve({ "billing/times": failure() })
+    const view = renderWithProviders(<ClientTimesPanel client={client} />)
+    expect(await view.findByRole("alert")).toBeInTheDocument()
+    expect(view.queryByText("Noch keine Zeiten erfasst.")).not.toBeInTheDocument()
   })
 })
 

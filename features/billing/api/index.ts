@@ -54,10 +54,10 @@ import {
   saveTermsSchema,
   settingsAnswerSchema,
   settingsSchema,
-  timeInputSchema,
   timeListSchema,
   timeQuerySchema,
   timerSchema,
+  updateTimeSchema,
 } from "@/features/billing/types/billing"
 import { findStaff } from "@/features/clients/lib/client-access"
 import { DocumentError } from "@/features/documents/lib/document-error"
@@ -180,19 +180,19 @@ export const createBillingApi = (resolveDeps: () => { auth: Auth; db: Database }
     .get("/times", async ({ db, staff, query }) => listTimes(db, staff, query), {
       query: timeQuerySchema,
       response: { ...errors, 200: timeListSchema },
-      detail: detail("List recorded times by case, person and state"),
+      detail: detail("List recorded times by client, case, person and state"),
     })
     .post("/times", async ({ db, staff, body }) => createTime(db, staff, body), {
       body: createTimeSchema,
       response: { ...errors, 200: idParams },
-      detail: detail("Record time, from a timer or by hand"),
+      detail: detail("Record time for a case or a client, from a timer or by hand"),
     })
     .patch(
       "/times/:id",
       async ({ db, staff, params, body }) => done(updateTime(db, staff, params.id, body)),
       {
         params: idParams,
-        body: timeInputSchema,
+        body: updateTimeSchema,
         response: ok,
         detail: detail("Change a time that isn't billed yet"),
       }

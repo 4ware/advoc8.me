@@ -1,18 +1,19 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm"
-import { findTerms, logBilling, openCase } from "@/features/billing/lib/billing-access"
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
+import { findTerms, logBilling, openCase, openClient } from "@/features/billing/lib/billing-access"
 import { BillingError } from "@/features/billing/lib/billing-error"
-import { findRate } from "@/features/billing/lib/rate-service"
+import { findRate, type TimeOwner } from "@/features/billing/lib/rate-service"
 import {
   activityLabels,
   TIME_LIST_LIMIT,
   type CreateTimeValues,
   type TimeInput,
   type TimeQuery,
+  type UpdateTimeValues,
 } from "@/features/billing/types/billing"
-import type { Staff, Transaction } from "@/features/clients/lib/client-access"
+import { logAction, type Staff, type Transaction } from "@/features/clients/lib/client-access"
 import { getToday } from "@/features/clients/lib/retention"
 import type { Database } from "@/lib/db"
-import { billingTerms, caseTimer, legalCase, timeEntry } from "@/lib/db/schema"
+import { billingTerms, caseTimer, client, legalCase, timeEntry } from "@/lib/db/schema"
 import { formatDuration } from "@/lib/format-duration"
 
 type Entry = typeof timeEntry.$inferSelect
@@ -20,31 +21,45 @@ type Entry = typeof timeEntry.$inferSelect
 const canEdit = (staff: Staff, entry: Entry) =>
   !entry.invoiceId && (staff.canManage || entry.userId === staff.userId)
 
+/** The client of a time, with or without a case. */
+const ownerId = sql`coalesce(${legalCase.clientId}, ${timeEntry.clientId})`
+
 export async function listTimes(
   db: Database,
   staff: Staff,
-  { caseId, person, state }: TimeQuery
+  { caseId, clientId, person, state }: TimeQuery
 ) {
   const where = and(
-    eq(legalCase.organizationId, staff.organizationId),
+    eq(client.organizationId, staff.organizationId),
     caseId ? eq(timeEntry.caseId, caseId) : undefined,
+    clientId ? eq(client.id, clientId) : undefined,
     person ? eq(timeEntry.userId, person) : undefined,
     state === "unbilled"
       ? and(
           isNull(timeEntry.invoiceId),
           eq(timeEntry.billable, true),
           // Other cases are billed by fee; their times are only a record.
-          eq(billingTerms.model, "hourly")
+          // Without a case that is still open, so these must not be missed.
+          or(isNull(timeEntry.caseId), eq(billingTerms.model, "hourly"))
         )
       : state === "billed"
         ? isNotNull(timeEntry.invoiceId)
-        : undefined
+        : state === "unassigned"
+          ? isNull(timeEntry.caseId)
+          : undefined
   )
   const [rows, [sums]] = await Promise.all([
     db
-      .select({ entry: timeEntry, reference: legalCase.reference, title: legalCase.title })
+      .select({
+        entry: timeEntry,
+        clientId: client.id,
+        clientName: client.name,
+        reference: legalCase.reference,
+        title: legalCase.title,
+      })
       .from(timeEntry)
-      .innerJoin(legalCase, eq(legalCase.id, timeEntry.caseId))
+      .leftJoin(legalCase, eq(legalCase.id, timeEntry.caseId))
+      .innerJoin(client, eq(client.id, ownerId))
       .leftJoin(billingTerms, eq(billingTerms.caseId, timeEntry.caseId))
       .where(where)
       .orderBy(desc(timeEntry.performedOn), desc(timeEntry.createdAt))
@@ -56,14 +71,16 @@ export async function listTimes(
         billableMinutes: sql<number>`coalesce(sum(${timeEntry.minutes}) filter (where ${timeEntry.billable}), 0)::int`,
       })
       .from(timeEntry)
-      .innerJoin(legalCase, eq(legalCase.id, timeEntry.caseId))
+      .leftJoin(legalCase, eq(legalCase.id, timeEntry.caseId))
+      .innerJoin(client, eq(client.id, ownerId))
       .leftJoin(billingTerms, eq(billingTerms.caseId, timeEntry.caseId))
       .where(where),
   ])
   return {
     ...sums,
-    entries: rows.map(({ entry, reference, title }) => ({
+    entries: rows.map(({ entry, reference, title, ...owner }) => ({
       id: entry.id,
+      ...owner,
       caseId: entry.caseId,
       caseReference: reference,
       caseTitle: title,
@@ -87,26 +104,50 @@ const describeEntry = ({ activity, minutes }: Pick<Entry, "activity" | "minutes"
 async function toColumns(
   tx: Transaction,
   staff: Staff,
-  { caseId, userId }: Pick<Entry, "caseId" | "userId">,
+  { userId, ...owner }: TimeOwner & Pick<Entry, "userId">,
   { hourlyRate, ...input }: TimeInput
 ) {
   if (input.performedOn > getToday()) throw new BillingError("INVALID_DATE")
-  const rate = hourlyRate ?? (await findRate(tx, staff, caseId, userId))
-  if (rate === null && input.billable && (await findTerms(tx, caseId)).model === "hourly") {
+  const rate = hourlyRate ?? (await findRate(tx, staff, owner, userId))
+  if (rate === null && input.billable && owner.caseId) {
     // It would end up on the invoice for nothing.
-    throw new BillingError("RATE_MISSING")
+    const { model } = await findTerms(tx, owner.caseId)
+    if (model === "hourly") throw new BillingError("RATE_MISSING")
   }
   return { ...input, hourlyRate: rate ?? 0 }
+}
+
+/** Locks what a time belongs to. */
+async function openOwner(tx: Transaction, staff: Staff, { caseId, clientId }: TimeOwner) {
+  if (caseId) return openCase(tx, staff, caseId)
+  if (!clientId) throw new BillingError("NOT_FOUND")
+  return { owner: await openClient(tx, staff, clientId), current: null }
+}
+
+/** Without a case there is no history, only the client's log, which holds no details. */
+async function logTime(
+  tx: Transaction,
+  staff: Staff,
+  { owner, current }: Awaited<ReturnType<typeof openOwner>>,
+  action: "time-added" | "time-changed" | "time-removed",
+  detail: string
+) {
+  await (current
+    ? logBilling(tx, staff, { owner, current }, action, detail)
+    : logAction(tx, staff, owner, "billing-changed"))
 }
 
 export function createTime(
   db: Database,
   staff: Staff,
-  { caseId, fromTimer, ...input }: CreateTimeValues
+  { caseId, clientId, fromTimer, ...input }: CreateTimeValues
 ) {
   return db.transaction(async (tx) => {
-    const target = await openCase(tx, staff, caseId)
-    if (fromTimer) {
+    const belongsTo = caseId
+      ? { caseId, clientId: null }
+      : { caseId: null, clientId: clientId ?? null }
+    const target = await openOwner(tx, staff, belongsTo)
+    if (fromTimer && caseId) {
       const ended = await tx.delete(caseTimer).where(ownTimer(staff, caseId)).returning()
       // Otherwise a second click would save the same time twice.
       if (!ended.length) throw new BillingError("NO_TIMER")
@@ -114,42 +155,62 @@ export function createTime(
     const [created] = await tx
       .insert(timeEntry)
       .values({
-        ...(await toColumns(tx, staff, { caseId, userId: staff.userId }, input)),
-        caseId,
+        ...(await toColumns(tx, staff, { ...belongsTo, userId: staff.userId }, input)),
+        ...belongsTo,
         userId: staff.userId,
         userName: staff.name,
       })
       .returning({ id: timeEntry.id })
-    await logBilling(tx, staff, target, "time-added", describeEntry(input))
+    await logTime(tx, staff, target, "time-added", describeEntry(input))
     return created
   })
 }
 
-async function openEntry(tx: Transaction, staff: Staff, entryId: string) {
+/** With `caseId`, time without a case is opened for moving it there. */
+async function openEntry(tx: Transaction, staff: Staff, entryId: string, caseId?: string) {
   const [found] = await tx
-    .select({ caseId: timeEntry.caseId })
+    .select({ caseId: timeEntry.caseId, clientId: timeEntry.clientId })
     .from(timeEntry)
-    .innerJoin(legalCase, eq(legalCase.id, timeEntry.caseId))
-    .where(and(eq(timeEntry.id, entryId), eq(legalCase.organizationId, staff.organizationId)))
+    .where(eq(timeEntry.id, entryId))
   if (!found) throw new BillingError("NOT_FOUND")
-  const target = await openCase(tx, staff, found.caseId)
+  // Checks the Kanzlei, and locks the case before its times, like everywhere else.
+  const source = await openOwner(tx, staff, found)
+  const isAssigning = caseId !== undefined && caseId !== found.caseId
+  if (isAssigning && found.caseId) throw new BillingError("HAS_CASE")
+  const target = isAssigning ? await openCase(tx, staff, caseId) : source
+  if (target.owner.id !== source.owner.id) throw new BillingError("NOT_FOUND")
   const [entry] = await tx.select().from(timeEntry).where(eq(timeEntry.id, entryId)).for("update")
   if (!entry) throw new BillingError("NOT_FOUND")
+  // Someone else has just assigned it.
+  if (entry.caseId !== found.caseId) throw new BillingError("TIMES_CHANGED")
   if (entry.invoiceId) throw new BillingError("BILLED")
   if (!canEdit(staff, entry)) throw new BillingError("FORBIDDEN")
-  return { target, entry }
+  return { target, entry, isAssigning }
 }
 
-export function updateTime(db: Database, staff: Staff, entryId: string, input: TimeInput) {
+export function updateTime(
+  db: Database,
+  staff: Staff,
+  entryId: string,
+  { caseId, ...input }: UpdateTimeValues
+) {
   return db.transaction(async (tx) => {
-    const { target, entry } = await openEntry(tx, staff, entryId)
+    const { target, entry, isAssigning } = await openEntry(tx, staff, entryId, caseId)
+    const belongsTo = target.current
+      ? { caseId: target.current.id, clientId: null }
+      : { caseId: null, clientId: target.owner.id }
     await tx
       .update(timeEntry)
-      .set(await toColumns(tx, staff, entry, input))
+      .set({
+        ...(await toColumns(tx, staff, { ...belongsTo, userId: entry.userId }, input)),
+        ...belongsTo,
+      })
       .where(eq(timeEntry.id, entryId))
+    // For the case it is a new time.
+    if (isAssigning) return logTime(tx, staff, target, "time-added", describeEntry(input))
     const before = describeEntry(entry)
     const after = describeEntry(input)
-    await logBilling(
+    await logTime(
       tx,
       staff,
       target,
@@ -163,7 +224,7 @@ export function deleteTime(db: Database, staff: Staff, entryId: string) {
   return db.transaction(async (tx) => {
     const { target, entry } = await openEntry(tx, staff, entryId)
     await tx.delete(timeEntry).where(eq(timeEntry.id, entryId))
-    await logBilling(tx, staff, target, "time-removed", describeEntry(entry))
+    await logTime(tx, staff, target, "time-removed", describeEntry(entry))
   })
 }
 

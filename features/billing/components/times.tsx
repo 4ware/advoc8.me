@@ -56,6 +56,8 @@ function TimerPanel() {
   )
 }
 
+const timeStates = ["unbilled", "billed", "unassigned"] as const
+
 /** All recorded times of the Kanzlei; starts with the user's own. */
 export function Times({ userId }: { userId: string }) {
   const [person, setPerson] = React.useState(userId)
@@ -64,7 +66,7 @@ export function Times({ userId }: { userId: string }) {
   const colleagues = useColleagues()
   const { data, error } = useTimes({
     person: person || undefined,
-    state: state === "unbilled" || state === "billed" ? state : undefined,
+    state: timeStates.find((value) => value === state),
   })
   return (
     <>
@@ -111,6 +113,7 @@ export function Times({ userId }: { userId: string }) {
                 <NativeSelectOption value="">Alle Zeiten</NativeSelectOption>
                 <NativeSelectOption value="unbilled">Noch abzurechnen</NativeSelectOption>
                 <NativeSelectOption value="billed">In Rechnung oder Entwurf</NativeSelectOption>
+                <NativeSelectOption value="unassigned">Ohne Akte</NativeSelectOption>
               </NativeSelect>
             </div>
           }

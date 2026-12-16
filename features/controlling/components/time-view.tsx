@@ -4,7 +4,7 @@ import { Panel } from "@/components/panel"
 import { TextLink } from "@/components/text-link"
 import { BarList } from "@/features/controlling/components/bar-list"
 import { FigureTable } from "@/features/controlling/components/figure-table"
-import { Figures } from "@/features/controlling/components/figures"
+import { Figures, UnassignedNote } from "@/features/controlling/components/figures"
 import { QueryContent } from "@/features/controlling/components/query-panel"
 import { useCaseFigures } from "@/features/controlling/hooks/use-controlling"
 import { formatHours, percentOrDash } from "@/features/controlling/lib/describe"
@@ -18,7 +18,7 @@ export function TimeView({ range }: { range: Range }) {
   const empty = "In diesem Zeitraum sind keine Zeiten erfasst."
   return (
     <QueryContent query={query}>
-      {({ cases }) => {
+      {({ cases, unassignedMinutes }) => {
         const rows = cases
           .filter(({ minutes, unbilled }) => minutes || unbilled)
           .sort((a, b) => b.minutes - a.minutes)
@@ -50,6 +50,7 @@ export function TimeView({ range }: { range: Range }) {
                 },
               ]}
             />
+            <UnassignedNote minutes={unassignedMinutes} />
             <Panel title="Akten mit dem größten Aufwand">
               <BarList
                 label="Akten mit dem größten Aufwand"

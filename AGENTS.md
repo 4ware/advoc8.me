@@ -131,6 +131,7 @@ Always add unit and integration tests for everything you build, plus Playwright 
 # Time tracking and billing (project convention)
 
 - Change times only through `features/billing/lib/time-service.ts`, invoices and payments only through `invoice-service.ts`. Every change locks with `openCase()` and calls `logBilling()`.
+- A time belongs to a case or, until it is assigned to one, to a client (`time_entry.client_id`), never to both. Reading times through `legal_case` alone misses the latter; join the client with `coalesce`. Only times with a case can be billed.
 - Money is whole cents (`lib/money.ts`), rates are hundredths (130 is 1,3), durations are minutes (`lib/format-duration.ts`).
 - Hourly rates come from `findRate()` in `rate-service.ts` (case, then client by position, then Kanzlei) and are copied to the time entry. Never take them from the terms directly.
 - All sums come from `calculateInvoice()`, used by the server and the preview. Issuing takes the total the user has seen and fails if it has changed.

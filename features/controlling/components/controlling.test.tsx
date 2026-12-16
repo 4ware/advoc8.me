@@ -66,7 +66,7 @@ beforeEach(() => {
   answers = {
     revenue,
     utilization: { people: [julia, lukas] },
-    cases: { cases: [nordbau, lindner] },
+    cases: { cases: [nordbau, lindner], unassignedMinutes: 90 },
     receivables: {
       open: 338_00,
       overdue: 100_00,
@@ -232,6 +232,7 @@ describe("profitability", () => {
     expect(textOf(rows[2])).toContain("––")
     expect(textOf(rows[3])).toContain("––")
     expect(getByText(/noch keine internen Kosten hinterlegt/)).toBeInTheDocument()
+    expect(getByText(/^Nicht enthalten: /)).toHaveTextContent("für Mandanten ohne Akte")
     await userEvent.selectOptions(getByLabelText("Gliederung"), "case")
     const byCase = await findByRole("table", { name: "Rentabilität je Akte" })
     expect(within(byCase).getByRole("link", { name: "Nordbau" })).toHaveAttribute(

@@ -131,7 +131,7 @@ Auth endpoints are limited per IP address in production.
 | -------------------- | ---------------------------------------------------------------- |
 | `/clients`           | Search and filter clients, quick conflict check                  |
 | `/clients/new`       | Add a client; checks for conflicts of interest first             |
-| `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `cases`, `tasks`, `rates`, `documents`, `conflicts`, `portal`, `versions` or `privacy` |
+| `/clients/[id]`      | One client; `?tab=` is `data`, `contacts`, `history`, `cases`, `tasks`, `times`, `rates`, `documents`, `conflicts`, `portal`, `versions` or `privacy` |
 | `/portal`            | What clients see themselves; `?tab=` is `overview`, `intake`, `messages`, `documents`, `invoices` or `data`, `?client=` picks one of several mandates |
 | `/portal/invitation` | Target of portal invitations; creates the client's account       |
 
@@ -194,6 +194,10 @@ Auth endpoints are limited per IP address in production.
 
 Timer, fee agreement, times and invoices of a case are on its tab `?tab=billing`.
 
+- Time can also be recorded for a client without a case, on the client's tab `?tab=times`.
+  It can't be billed until it is assigned to one of the client's cases; "Bearbeiten" does
+  that and takes the rate of the case. `/times` has a filter for it, and the case's billing
+  tab points it out. Timers always belong to a case.
 - Each person has one timer per case, and only one of them runs. The time is kept on the
   server, so it goes on when the page is closed.
 - A case is billed by the RVG, by the hour or at a flat fee. The fee agreement is created

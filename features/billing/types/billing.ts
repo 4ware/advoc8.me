@@ -159,25 +159,39 @@ export const timeInputSchema = z.object({
   hourlyRate: cents.nullable(),
 })
 export type TimeInput = z.infer<typeof timeInputSchema>
-export const createTimeSchema = timeInputSchema.extend({
-  caseId: z.string(),
-  /** Ends the user's timer of the case, whose time this is. */
-  fromTimer: z.boolean(),
-})
+/** Time belongs to a case or, until it is assigned to one, directly to a client. */
+export const createTimeSchema = timeInputSchema
+  .extend({
+    caseId: z.string().optional(),
+    clientId: z.string().optional(),
+    /** Ends the user's timer of the case, whose time this is. */
+    fromTimer: z.boolean(),
+  })
+  .refine(({ caseId, clientId }) => Boolean(caseId) !== Boolean(clientId), { path: ["caseId"] })
+  .refine(({ caseId, fromTimer }) => caseId || !fromTimer, { path: ["fromTimer"] })
 export type CreateTimeValues = z.infer<typeof createTimeSchema>
+export const updateTimeSchema = timeInputSchema.extend({
+  /** Assigns time without a case to one of its client's cases. */
+  caseId: z.string().optional(),
+})
+export type UpdateTimeValues = z.infer<typeof updateTimeSchema>
 
 export const timeQuerySchema = z.object({
   caseId: z.string().optional(),
+  clientId: z.string().optional(),
   person: z.string().optional(),
-  state: z.enum(["unbilled", "billed"]).optional(),
+  state: z.enum(["unbilled", "billed", "unassigned"]).optional(),
 })
 export type TimeQuery = z.infer<typeof timeQuerySchema>
 
 export const timeEntrySchema = z.object({
   id: z.string(),
-  caseId: z.string(),
-  caseReference: z.string(),
-  caseTitle: z.string(),
+  clientId: z.string(),
+  clientName: z.string(),
+  /** Null for time without a case. */
+  caseId: z.string().nullable(),
+  caseReference: z.string().nullable(),
+  caseTitle: z.string().nullable(),
   performedOn: z.string(),
   activity: z.enum(activities),
   description: z.string(),
@@ -411,6 +425,7 @@ export const billingErrorCodes = [
   "NOT_FOUND",
   "INVALID_DATE",
   "CASE_CLOSED",
+  "HAS_CASE",
   "NO_TIMER",
   "RATE_MISSING",
   "BILLED",

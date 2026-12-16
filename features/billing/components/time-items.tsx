@@ -26,12 +26,17 @@ function TimeRow({ entry, showCase }: { entry: TimeEntry; showCase: boolean }) {
         <p className="mt-0.5 text-muted-foreground">
           {formatDate(entry.performedOn)} · {activityLabels[entry.activity]} · {entry.userName}
         </p>
-        {showCase ? (
+        {!showCase ? null : entry.caseId ? (
           <p className="mt-0.5 text-muted-foreground">
             {entry.caseReference}{" "}
             <TextLink href={`/cases/${entry.caseId}?tab=billing`}>{entry.caseTitle}</TextLink>
           </p>
-        ) : null}
+        ) : (
+          <p className="mt-0.5 text-muted-foreground">
+            Ohne Akte ·{" "}
+            <TextLink href={`/clients/${entry.clientId}?tab=times`}>{entry.clientName}</TextLink>
+          </p>
+        )}
       </div>
       <div className="ml-auto flex flex-col items-end gap-1">
         <p className="font-medium tabular-nums">{formatDuration(entry.minutes)}</p>
@@ -68,15 +73,26 @@ function TimeRow({ entry, showCase }: { entry: TimeEntry; showCase: boolean }) {
       </div>
       <FormDialog
         title="Zeit bearbeiten"
-        description={`Akte ${entry.caseReference}`}
+        description={
+          entry.caseId ? `Akte ${entry.caseReference}` : `${entry.clientName}, noch ohne Akte`
+        }
         open={isEditing}
         onOpenChange={setIsEditing}
       >
-        <TimeForm caseId={entry.caseId} entry={entry} onDone={() => setIsEditing(false)} />
+        <TimeForm
+          caseId={entry.caseId ?? undefined}
+          clientId={entry.clientId}
+          entry={entry}
+          onDone={() => setIsEditing(false)}
+        />
       </FormDialog>
       <ConfirmDialog
         title="Zeit löschen?"
-        description="Im Verlauf der Akte bleiben nur Tätigkeit und Dauer stehen."
+        description={
+          entry.caseId
+            ? "Im Verlauf der Akte bleiben nur Tätigkeit und Dauer stehen."
+            : "Der Eintrag lässt sich nicht wiederherstellen."
+        }
         confirmLabel="Löschen"
         error={remove.error ? getBillingErrorMessage(remove.error) : undefined}
         isPending={remove.isPending}

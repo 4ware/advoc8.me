@@ -4,6 +4,7 @@ export const clientTabs = [
   { id: "history", label: "Kommunikation" },
   { id: "cases", label: "Akten" },
   { id: "tasks", label: "Fristen" },
+  { id: "times", label: "Zeiten" },
   { id: "rates", label: "Stundensätze" },
   { id: "documents", label: "Dokumente" },
   { id: "conflicts", label: "Konfliktprüfung" },

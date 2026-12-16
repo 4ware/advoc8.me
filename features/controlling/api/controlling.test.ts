@@ -381,6 +381,16 @@ describe("cases", () => {
   })
 })
 
+test("time without a case counts for people, and is named next to the cases", async () => {
+  await addTime({ minutes: 20 })
+  await addTime({ caseId: undefined, clientId, minutes: 40 })
+  expect((await readCases()).map(({ minutes }) => minutes)).toEqual([20])
+  expect(await read<{ unassignedMinutes: number }>("cases")).toMatchObject({ unassignedMinutes: 40 })
+  expect((await readPeople())[0].minutes).toBe(60)
+  const { byActivity } = await read<Statistics>("statistics")
+  expect(byActivity.reduce((all, { minutes }) => all + minutes, 0)).toBe(60)
+})
+
 test("statistics count cases, activities and days until payment", async () => {
   await addCase()
   await db

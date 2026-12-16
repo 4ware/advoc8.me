@@ -6,6 +6,7 @@ export const billingHttpStatus = {
   NOT_FOUND: 404,
   INVALID_DATE: 400,
   CASE_CLOSED: 409,
+  HAS_CASE: 409,
   NO_TIMER: 409,
   RATE_MISSING: 409,
   BILLED: 409,
@@ -39,6 +40,7 @@ const messages: Record<BillingErrorCode, string> = {
   NOT_FOUND: "Dieser Eintrag existiert nicht mehr. Bitte laden Sie die Seite neu.",
   INVALID_DATE: "Das Datum darf nicht in der Zukunft liegen.",
   CASE_CLOSED: "Die Akte ist abgeschlossen. Bitte nehmen Sie sie zuerst wieder auf.",
+  HAS_CASE: "Diese Zeit gehört schon zu einer anderen Akte.",
   NO_TIMER: "Für diese Akte läuft kein Timer mehr. Bitte laden Sie die Seite neu.",
   RATE_MISSING:
     "Es fehlt ein Stundensatz. Bitte hinterlegen Sie ihn in der Akte, beim Mandanten oder für die ganze Kanzlei.",

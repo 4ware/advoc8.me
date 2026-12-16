@@ -18,6 +18,9 @@ import {
 
 type Reader = Database | Transaction
 
+/** What a time belongs to: a case or, without one, a client. */
+export type TimeOwner = { caseId: string | null; clientId: string | null }
+
 type RateRow = { position: MemberPosition; hourlyRate: number }
 
 function toRates(rows: RateRow[]): Rates {
@@ -59,6 +62,17 @@ export async function saveOrganizationRates(db: Database, staff: Staff, rates: R
   })
 }
 
+/** The client's rates, with those of the Kanzlei where the client has none. */
+async function findUsualRates(db: Reader, staff: Staff, clientId: string): Promise<Rates> {
+  const own = await findClientRates(db, clientId)
+  const usual = await findOrganizationRates(db, staff)
+  return {
+    lawyer: own.lawyer ?? usual.lawyer,
+    employee: own.employee ?? usual.employee,
+    trainee: own.trainee ?? usual.trainee,
+  }
+}
+
 /**
  * The rates that apply in a case: its own, else the client's for the position,
  * else that of the Kanzlei. Null if there is none at all.
@@ -77,34 +91,40 @@ export async function findCaseRates(
   if (row.caseRate) {
     return { lawyer: row.caseRate, employee: row.caseRate, trainee: row.caseRate }
   }
-  const own = await findClientRates(db, row.clientId)
-  const usual = await findOrganizationRates(db, staff)
-  return {
-    lawyer: own.lawyer ?? usual.lawyer,
-    employee: own.employee ?? usual.employee,
-    trainee: own.trainee ?? usual.trainee,
-  }
+  return findUsualRates(db, staff, row.clientId)
 }
 
-/** The rate for the time of one person in a case; null without a rate or if they have left. */
-export async function findRate(db: Reader, staff: Staff, caseId: string, userId: string | null) {
+/** The rate for the time of one person; null without a rate or if they have left. */
+export async function findRate(
+  db: Reader,
+  staff: Staff,
+  { caseId, clientId }: TimeOwner,
+  userId: string | null
+) {
   if (!userId) return null
   const [row] = await db
     .select({ position: member.position })
     .from(member)
     .where(and(eq(member.userId, userId), eq(member.organizationId, staff.organizationId)))
-  return row ? (await findCaseRates(db, staff, caseId))[row.position] : null
+  if (!row) return null
+  if (caseId) return (await findCaseRates(db, staff, caseId))[row.position]
+  return clientId ? (await findUsualRates(db, staff, clientId))[row.position] : null
 }
 
-/** Gives the current rates to all times of a case that aren't billed yet. */
-export async function applyRates(tx: Transaction, staff: Staff, caseId: string) {
-  const isOpen = and(eq(timeEntry.caseId, caseId), isNull(timeEntry.invoiceId))
+/** Gives the current rates to all times of a case, or of a client without one, that aren't billed yet. */
+export async function applyRates(tx: Transaction, staff: Staff, owner: TimeOwner) {
+  const isOpen = and(
+    owner.caseId
+      ? eq(timeEntry.caseId, owner.caseId)
+      : eq(timeEntry.clientId, owner.clientId ?? ""),
+    isNull(timeEntry.invoiceId)
+  )
   const people = await tx
     .selectDistinct({ userId: timeEntry.userId })
     .from(timeEntry)
     .where(isOpen)
   for (const { userId } of people) {
-    const hourlyRate = await findRate(tx, staff, caseId, userId)
+    const hourlyRate = await findRate(tx, staff, owner, userId)
     if (hourlyRate === null) continue
     await tx
       .update(timeEntry)
@@ -143,6 +163,7 @@ export function saveClientRates(
     await logAction(tx, staff, owner, "billing-changed")
     if (!applyRate) return
 
+    await applyRates(tx, staff, { caseId: null, clientId })
     const cases = await tx
       .select({ id: legalCase.id, caseRate: billingTerms.hourlyRate })
       .from(legalCase)
@@ -153,7 +174,7 @@ export function saveClientRates(
       // A rate agreed for the case goes first.
       if (caseRate) continue
       const target = await openCase(tx, staff, id)
-      if (await applyRates(tx, staff, id)) {
+      if (await applyRates(tx, staff, { caseId: id, clientId: null })) {
         await logBilling(tx, staff, target, "terms-changed", "Stundensätze des Mandanten übernommen")
       }
     }

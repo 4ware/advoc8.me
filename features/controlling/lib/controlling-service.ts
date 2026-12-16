@@ -38,6 +38,8 @@ import {
 
 // Every query starts from the Kanzlei of the staff member.
 
+/** The client of a time, which may have no case yet. */
+const timeOwnerId = sql`coalesce(${legalCase.clientId}, ${timeEntry.clientId})`
 const cancelled = alias(invoice, "cancelled_invoice")
 /** Net fees of an issued invoice; court fees passed on are no revenue. */
 const fees = sql<number>`(${invoice.snapshot}->'calculation'->>'taxableNet')::float8`
@@ -198,8 +200,9 @@ export async function getUtilization(
         billableMinutes: sql<number>`coalesce(sum(${timeEntry.minutes}) filter (where ${inRange} and ${timeEntry.billable}), 0)::int`,
       })
       .from(timeEntry)
-      .innerJoin(legalCase, eq(legalCase.id, timeEntry.caseId))
-      .where(eq(legalCase.organizationId, staff.organizationId))
+      .leftJoin(legalCase, eq(legalCase.id, timeEntry.caseId))
+      .innerJoin(client, eq(client.id, timeOwnerId))
+      .where(eq(client.organizationId, staff.organizationId))
       .groupBy(
         timeEntry.userId,
         sql`case when ${timeEntry.userId} is null then ${timeEntry.userName} end`
@@ -304,7 +307,7 @@ export async function getCases(
   db: Database,
   staff: Staff,
   range: Range
-): Promise<{ cases: CaseFigures[] }> {
+): Promise<{ cases: CaseFigures[]; unassignedMinutes: number }> {
   const { from, to } = untilToday(range, getToday())
   const fee = selectFees(db, staff)
   const inRange = between(timeEntry.performedOn, from, to)
@@ -315,7 +318,7 @@ export async function getCases(
   )
   // Rounded like on the invoice.
   const value = sql`round(ceil(${timeEntry.minutes}::numeric / ${billingTerms.increment}) * ${billingTerms.increment} * ${timeEntry.hourlyRate} / 60)`
-  const [cases, times, feesByCase, advances] = await Promise.all([
+  const [cases, times, feesByCase, advances, [unassigned]] = await Promise.all([
     db
       .select({
         caseId: legalCase.id,
@@ -356,11 +359,23 @@ export async function getCases(
       .where(between(fee.issuedOn, from, to))
       .groupBy(fee.caseId),
     selectAdvances(db, staff),
+    db
+      .select({ minutes: sql<number>`coalesce(sum(${timeEntry.minutes}), 0)::int` })
+      .from(timeEntry)
+      .innerJoin(client, eq(client.id, timeEntry.clientId))
+      .where(
+        and(
+          eq(client.organizationId, staff.organizationId),
+          isNull(timeEntry.caseId),
+          inRange
+        )
+      ),
   ])
   const timeOf = new Map(times.map((row) => [row.caseId, row]))
   const feesOf = new Map(feesByCase.map((row) => [row.caseId, row.fees]))
   const advancesOf = new Map(advances.map((row) => [row.caseId, row.advances]))
   return {
+    unassignedMinutes: unassigned.minutes,
     cases: cases
       .map((row) => {
         const time = timeOf.get(row.caseId)
@@ -443,8 +458,14 @@ export async function getStatistics(
         minutes: sql<number>`sum(${timeEntry.minutes})::int`,
       })
       .from(timeEntry)
-      .innerJoin(legalCase, eq(legalCase.id, timeEntry.caseId))
-      .where(and(ofKanzlei, between(timeEntry.performedOn, from, to)))
+      .leftJoin(legalCase, eq(legalCase.id, timeEntry.caseId))
+      .innerJoin(client, eq(client.id, timeOwnerId))
+      .where(
+        and(
+          eq(client.organizationId, staff.organizationId),
+          between(timeEntry.performedOn, from, to)
+        )
+      )
       .groupBy(timeEntry.activity)
       .orderBy(desc(sql`sum(${timeEntry.minutes})`)),
     db
