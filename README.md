@@ -1,52 +1,164 @@
-# Next.js template
+# advoc8.me
 
-This is a Next.js template with shadcn/ui.
+Practice management for German law firms (Kanzleien): clients, cases, deadlines, documents,
+time tracking and billing in one web app, with a portal for the clients. The interface is
+in German; code and documentation are in English.
 
-## Adding components
+## Contents
 
-To add components to your app, run the following command:
+- [What it does](#what-it-does)
+- [Getting started](#getting-started)
+- [Scripts](#scripts)
+- [Project structure](#project-structure)
+- [Contributing](#contributing)
+- [Production](#production)
+- Technical guides: [Database](#database) · [API](#api) · [Email](#email) · [Tests](#tests) · [Landing page](#landing-page)
+- Features: [Login and Kanzleien](#login-and-kanzleien) · [Clients and client portal](#clients-and-client-portal) · [Cases](#cases) · [Deadlines, tasks and calendar](#deadlines-tasks-and-calendar) · [Documents](#documents) · [Time tracking and billing](#time-tracking-and-billing) · [Controlling](#controlling) · [AI and workflows](#ai-and-workflows) · [Versions](#versions)
 
-```bash
-npx shadcn@latest add button
+## What it does
+
+| Area | In short |
+| ---- | -------- |
+| [Clients](#clients-and-client-portal) | Master data, contacts, communication and a conflict check for every new name |
+| [Client portal](#clients-and-client-portal) | Digital intake, messages, documents, invoices and case status, as far as the Kanzlei releases them |
+| [Cases](#cases) | File numbers, parties, notes and history |
+| [Deadlines](#deadlines-tasks-and-calendar) | Deadline calculator, early warnings, a second person's check, calendar and reminders by email |
+| [Documents](#documents) | Versions, templates, and full-text search that includes scans |
+| [Billing](#time-tracking-and-billing) | Timers, hourly rates, RVG fees, flat fees, invoices as PDF and payments |
+| [Controlling](#controlling) | Revenue, utilization, open invoices and profitability for owners and admins |
+| [AI and workflows](#ai-and-workflows) | Optional summaries, deadline suggestions and drafts; tasks created automatically |
+| [Versions](#versions) | Who changed what and when, with the values before and after |
+
+Built with [Next.js](https://nextjs.org) 16 and React 19, [Tailwind CSS](https://tailwindcss.com)
+and [shadcn/ui](https://ui.shadcn.com), [Elysia](https://elysiajs.com) with Eden and
+[TanStack Query](https://tanstack.com/query), [Drizzle](https://orm.drizzle.team) on
+Postgres, [Better Auth](https://better-auth.com), [Zod](https://zod.dev) and
+[Resend](https://resend.com).
+
+## Getting started
+
+You need [Bun](https://bun.sh), Node.js 20.9 or newer, a [Neon](https://neon.com) project
+and a [Resend](https://resend.com) account.
+
+1. Get the code and install the packages:
+
+   ```bash
+   git clone https://github.com/4ware/advoc8.me.git
+   cd advoc8.me
+   bun install
+   cp .env.example .env
+   ```
+
+2. Fill in `.env`. The comments in [`.env.example`](.env.example) say where each value
+   comes from.
+
+   | Variable | Needed for |
+   | -------- | ---------- |
+   | `DATABASE_URL` | Everything behind the login. Use a development branch, never production |
+   | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Accounts and sessions |
+   | `RESEND_API_KEY`, `EMAIL_FROM` | Emails. Signing up needs them, because the address has to be verified |
+   | `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Documents and invoice PDFs, in the private bucket `documents` of the same Neon branch |
+   | `CRON_SECRET` | Optional: starting [reminders](#reminders) through the API |
+   | `MISTRAL_API_KEY` | Optional: the [AI features](#ai-and-workflows) |
+
+3. Create the tables and start the app:
+
+   ```bash
+   bun run db:migrate
+   bun run dev
+   ```
+
+4. Open http://localhost:3000/signup, register a Kanzlei and follow the link in the email.
+
+Before the first invoice, enter the invoice details and the usual hourly rates at
+`/organization`.
+
+## Scripts
+
+Run them with `bun run <name>`.
+
+| Script | Purpose |
+| ------ | ------- |
+| `dev` | Development server on port 3000 |
+| `build`, `start` | Production build, and the server for it |
+| `typecheck`, `lint`, `format` | TypeScript, ESLint and Prettier |
+| `test`, `test:watch` | Unit and integration tests |
+| `test:e2e` | Browser tests with Playwright |
+| `db:generate`, `db:migrate` | Write a migration after a schema change, and run open migrations |
+| `db:studio` | Browse and edit the database from `.env` |
+| `auth:generate` | Write the auth tables again after a change to the Better Auth plugins |
+| `email:dev`, `email:test` | Preview the email templates, and send a test email |
+| `tasks:remind` | Send the due [reminders](#reminders) |
+| `ai:check` | Check the Mistral key with an invented letter |
+
+## Project structure
+
+```
+app/          Pages, and the one API route that hands over to Elysia
+features/     One folder per feature: components/, hooks/, api/, lib/, types/, emails/
+components/   Shared components; ui/ holds those from shadcn/ui
+hooks/        Shared hooks
+lib/          Shared code: API server and client, database, email, storage, money, days
+drizzle/      Generated migrations
+tests/        Helpers for tests; the tests themselves are next to the code
+scripts/      Copies the PDF and text recognition files on install
 ```
 
-This will place the ui components in the `components` directory.
+Add a shadcn/ui component with `bunx shadcn@latest add <name>`.
 
-## Using components
+## Contributing
 
-To use the components in your app, import them as follows:
+- Create a branch from the latest `main`: `feature/<slug>`, `chore/<slug>` or
+  `hotfix/<slug>`. Changes reach `main` through a pull request only.
+- Before opening one, run `bun run typecheck`, `bun run lint` and `bun run test`, and
+  `bun run test:e2e` for changes users can see.
+- Add tests for what you build, and update this README when setup, scripts or behavior
+  change.
+- [`AGENTS.md`](AGENTS.md) has the conventions for each area, for people and coding agents
+  alike. Read the part about the area you change: it covers rules such as who may see what
+  and which service writes the logs.
 
-```tsx
-import { Button } from "@/components/ui/button";
-```
+## Production
 
-## Landing page
+- Set the same variables as in `.env`, with the production database and storage, and the
+  public address as `BETTER_AUTH_URL`.
+- Run the migrations on the production database with every release. The previous version
+  may still be running then, so only add to the schema and remove old parts later.
+- Start the [reminders](#reminders) every morning. Without that, nobody is reminded of a
+  deadline by email.
+- `GET /api/health` answers `{ "status": "ok" }` with the uptime while the app runs.
 
-The landing page lives in `features/landing/` and follows the design of
-[advocate-firm-preview.lovable.app](https://advocate-firm-preview.lovable.app/).
+## Database
 
-- Copy and example data: `features/landing/lib/content.ts`
-- Colors: CSS variables in `app/globals.css`. `--navy` stays navy in both color
-  schemes, `--heading` switches to near-white in dark mode.
-- Fonts: DM Sans for text, Manrope for headings (`app/layout.tsx`)
-- Calls to action: `<SignupLink>` leads to `/signup`. The header also links to
-  `/login`.
-- Dialogs: `LandingDialogProvider` renders the open source dialog. Open it with
-  `<DialogButton dialog="source">`.
-- Favicon: `app/icon.svg`, with `app/favicon.ico` rendered from it as a fallback
+Postgres on [Neon](https://neon.com), accessed with
+[Drizzle](https://orm.drizzle.team) through `getDb()` from `lib/db`.
+
+1. Set `DATABASE_URL` in `.env`.
+2. Run `bun run db:migrate`. A running dev server picks up a changed `DATABASE_URL`
+   without a restart.
+3. Optional: browse and edit the data with `bun run db:studio`, then open
+   https://local.drizzle.studio. It changes the database from `.env` directly.
+
+Tables are defined in `features/<feature-name>/lib/<name>-schema.ts` and exported
+from `lib/db/schema.ts`. After changing one, run `bun run db:generate --name <change>`
+and commit the new file in `drizzle/`.
+
+## API
+
+API routes are [Elysia](https://elysiajs.com) plugins, mounted in `lib/server.ts`.
+While developing, the API reference is at http://localhost:3000/api/openapi and the
+OpenAPI document at `/api/openapi/json`. Both are off in production. The Better Auth
+endpoints under `/api/auth` are not listed.
 
 ## Email
 
 Email is sent through [Resend](https://resend.com) from the verified domain
 `advoc8.me`, with [React Email](https://react.email) templates.
 
-1. Copy `.env.example` to `.env`.
-2. Create a key with "Sending access" for `advoc8.me` at
+1. Create a key with "Sending access" for `advoc8.me` at
    [resend.com/api-keys](https://resend.com/api-keys) and set `RESEND_API_KEY`.
-3. Run `bun run email:test`. It sends one email to Resend's test inbox; pass an
+2. Run `bun run email:test`. It sends one email to Resend's test inbox; pass an
    address to send it to yourself: `bun run email:test you@your-domain.com`.
-
-Set `RESEND_API_KEY` and `EMAIL_FROM` in the production environment too.
 
 ```tsx
 import { sendEmail } from "@/lib/email/send-email"
@@ -66,27 +178,32 @@ await sendEmail({
 - Tests never send email. They capture it in `sentEmails` from `@/tests/email`.
   Reserved domains such as `@advoc8.test` are never sent to.
 
-## API
+## Tests
 
-API routes are [Elysia](https://elysiajs.com) plugins, mounted in `lib/server.ts`.
-While developing, the API reference is at http://localhost:3000/api/openapi and the
-OpenAPI document at `/api/openapi/json`. Both are off in production. The Better Auth
-endpoints under `/api/auth` are not listed.
+- `bun run test`: unit and integration tests. Database tests run the migrations
+  on an in-memory Postgres (`createTestDb()` from `@/tests/db`).
+- `bun run test:e2e`: Playwright. It uses the database from `.env` and deletes the
+  `@advoc8.test` users it creates.
+- `bun test <path>` runs single files or folders, `bunx playwright test <path>` single
+  browser tests. Playwright uses a development server that is already running, or starts
+  one. Install its browser once with `bunx playwright install chromium`.
+- Tests are next to the code: `foo.test.tsx` for unit and integration tests,
+  `page.e2e.ts` for browser tests. They never send real email or ask the real AI.
 
-## Database
+## Landing page
 
-Postgres on [Neon](https://neon.com), accessed with
-[Drizzle](https://orm.drizzle.team) through `getDb()` from `lib/db`.
+The landing page lives in `features/landing/` and follows the design of
+[advocate-firm-preview.lovable.app](https://advocate-firm-preview.lovable.app/).
 
-1. Set `DATABASE_URL` in `.env`.
-2. Run `bun run db:migrate`. A running dev server picks up a changed `DATABASE_URL`
-   without a restart.
-3. Optional: browse and edit the data with `bun run db:studio`, then open
-   https://local.drizzle.studio. It changes the database from `.env` directly.
-
-Tables are defined in `features/<feature-name>/lib/<name>-schema.ts` and exported
-from `lib/db/schema.ts`. After changing one, run `bun run db:generate --name <change>`
-and commit the new file in `drizzle/`.
+- Copy and example data: `features/landing/lib/content.ts`
+- Colors: CSS variables in `app/globals.css`. `--navy` stays navy in both color
+  schemes, `--heading` switches to near-white in dark mode.
+- Fonts: DM Sans for text, Manrope for headings (`app/layout.tsx`)
+- Calls to action: `<SignupLink>` leads to `/signup`. The header also links to
+  `/login`.
+- Dialogs: `LandingDialogProvider` renders the open source dialog. Open it with
+  `<DialogButton dialog="source">`.
+- Favicon: `app/icon.svg`, with `app/favicon.ico` rendered from it as a fallback
 
 ## Login and Kanzleien
 
@@ -183,66 +300,6 @@ Auth endpoints are limited per IP address in production.
 - The history names documents, deadlines and parties. It is deleted with the client.
 - Clients see a case in the portal only after it was released there (see above).
 
-## Time tracking and billing
-
-| Route               | Purpose                                                                |
-| ------------------- | ---------------------------------------------------------------------- |
-| `/times`            | The user's timers and all recorded times, by person and state          |
-| `/billing`          | Open items with their sums, or all invoices and drafts                 |
-| `/organization`     | Name, usual hourly rates and invoice details of the Kanzlei (owners, admins) |
-| `/billing/[id]`     | Edit and issue a draft; or an issued invoice with its payments         |
-
-Timer, fee agreement, times and invoices of a case are on its tab `?tab=billing`.
-
-- Time can also be recorded for a client without a case, on the client's tab `?tab=times`.
-  It can't be billed until it is assigned to one of the client's cases; "Bearbeiten" does
-  that and takes the rate of the case. `/times` has a filter for it, and the case's billing
-  tab points it out. Timers always belong to a case.
-- Each person has one timer per case, and only one of them runs. The time is kept on the
-  server, so it goes on when the page is closed.
-- A case is billed by the RVG, by the hour or at a flat fee. The fee agreement is created
-  as a Word draft (`features/billing/lib/agreement-text.ts`); a lawyer has to check it.
-- Clients have hourly rates by position (Anwalt, Mitarbeiter, Referendar). A new time takes
-  the rate agreed for the case, else the client's for the person's position, else that of
-  the Kanzlei for the position. Recorded times keep their rate unless the form says otherwise.
-- The fees are in `features/billing/lib/fee-schedule.ts`, as of 1 June 2025, with the
-  common numbers of the Vergütungsverzeichnis. Other fees are added as a free line. Mandates
-  from before that day are billed by older fees (§ 60 RVG), which are not included; the
-  draft warns about it. The tests compare the table with the official one.
-- Issuing gives an invoice the next number of the year (`2026-0001`) and saves it as a PDF
-  in the case, where it can be shared with the client. After that it can't be changed, only
-  cancelled by a cancellation invoice.
-- A final invoice deducts what was paid on advance invoices, with its VAT (§ 14 Abs. 5
-  UStG). The advances are then settled and take no more payments.
-- Clients can't be deleted while their invoices have to be kept (eight years, § 14b UStG).
-- Invoices are plain PDFs, not e-invoices (XRechnung, ZUGFeRD). Between businesses these
-  become mandatory in 2027 or 2028, depending on turnover.
-
-## Controlling
-
-`/controlling` shows owners and admins the figures of the Kanzlei; other members can't open
-it. The tab and the period are in the address (`?tab=revenue&period=quarter`).
-
-| Tab             | Shows                                                                       |
-| --------------- | --------------------------------------------------------------------------- |
-| `revenue`       | Fees and payments by month, client, legal area and responsible person       |
-| `utilization`   | Recorded and billable hours of each person against their weekly hours       |
-| `receivables`   | Open invoices by how long they are overdue, always as of today              |
-| `profitability` | Fees, hours, cost and result by client or case                              |
-| `time`          | Hours per case and what is still to be billed                               |
-| `statistics`    | New and closed cases, durations, days until payment, time by activity       |
-
-- Revenue is the net of interim and final invoices on their issue date, without court fees
-  passed on. Advances count only through the final invoice; until then they are shown apart.
-  A cancellation is deducted on the day it was issued.
-- Weekly hours and the internal cost per hour are set on the `utilization` tab. The cost
-  applies to all times of a person, including old ones. Where it is missing, cost and result
-  show a dash.
-- The working time counts Monday to Friday up to today without national holidays. Vacation,
-  illness and regional holidays are not known to the app.
-- Every table can be saved as a CSV file for German spreadsheets; the PDF report has all
-  figures of the period.
-
 ## Deadlines, tasks and calendar
 
 | Route         | Purpose                                                                  |
@@ -306,6 +363,66 @@ bucket and its own credential (`AWS_*` in `.env.example`). `scripts/copy-assets.
 copies the PDF and text recognition files to `public/vendor` on install and before a
 build; they are not committed.
 
+## Time tracking and billing
+
+| Route               | Purpose                                                                |
+| ------------------- | ---------------------------------------------------------------------- |
+| `/times`            | The user's timers and all recorded times, by person and state          |
+| `/billing`          | Open items with their sums, or all invoices and drafts                 |
+| `/organization`     | Name, usual hourly rates and invoice details of the Kanzlei (owners, admins) |
+| `/billing/[id]`     | Edit and issue a draft; or an issued invoice with its payments         |
+
+Timer, fee agreement, times and invoices of a case are on its tab `?tab=billing`.
+
+- Time can also be recorded for a client without a case, on the client's tab `?tab=times`.
+  It can't be billed until it is assigned to one of the client's cases; "Bearbeiten" does
+  that and takes the rate of the case. `/times` has a filter for it, and the case's billing
+  tab points it out. Timers always belong to a case.
+- Each person has one timer per case, and only one of them runs. The time is kept on the
+  server, so it goes on when the page is closed.
+- A case is billed by the RVG, by the hour or at a flat fee. The fee agreement is created
+  as a Word draft (`features/billing/lib/agreement-text.ts`); a lawyer has to check it.
+- Clients have hourly rates by position (Anwalt, Mitarbeiter, Referendar). A new time takes
+  the rate agreed for the case, else the client's for the person's position, else that of
+  the Kanzlei for the position. Recorded times keep their rate unless the form says otherwise.
+- The fees are in `features/billing/lib/fee-schedule.ts`, as of 1 June 2025, with the
+  common numbers of the Vergütungsverzeichnis. Other fees are added as a free line. Mandates
+  from before that day are billed by older fees (§ 60 RVG), which are not included; the
+  draft warns about it. The tests compare the table with the official one.
+- Issuing gives an invoice the next number of the year (`2026-0001`) and saves it as a PDF
+  in the case, where it can be shared with the client. After that it can't be changed, only
+  cancelled by a cancellation invoice.
+- A final invoice deducts what was paid on advance invoices, with its VAT (§ 14 Abs. 5
+  UStG). The advances are then settled and take no more payments.
+- Clients can't be deleted while their invoices have to be kept (eight years, § 14b UStG).
+- Invoices are plain PDFs, not e-invoices (XRechnung, ZUGFeRD). Between businesses these
+  become mandatory in 2027 or 2028, depending on turnover.
+
+## Controlling
+
+`/controlling` shows owners and admins the figures of the Kanzlei; other members can't open
+it. The tab and the period are in the address (`?tab=revenue&period=quarter`).
+
+| Tab             | Shows                                                                       |
+| --------------- | --------------------------------------------------------------------------- |
+| `revenue`       | Fees and payments by month, client, legal area and responsible person       |
+| `utilization`   | Recorded and billable hours of each person against their weekly hours       |
+| `receivables`   | Open invoices by how long they are overdue, always as of today              |
+| `profitability` | Fees, hours, cost and result by client or case                              |
+| `time`          | Hours per case and what is still to be billed                               |
+| `statistics`    | New and closed cases, durations, days until payment, time by activity       |
+
+- Revenue is the net of interim and final invoices on their issue date, without court fees
+  passed on. Advances count only through the final invoice; until then they are shown apart.
+  A cancellation is deducted on the day it was issued.
+- Weekly hours and the internal cost per hour are set on the `utilization` tab. The cost
+  applies to all times of a person, including old ones. Where it is missing, cost and result
+  show a dash.
+- The working time counts Monday to Friday up to today without national holidays. Vacation,
+  illness and regional holidays are not known to the app.
+- Every table can be saved as a CSV file for German spreadsheets; the PDF report has all
+  figures of the period.
+
 ## AI and workflows
 
 Owners and admins set up both at `/automation`; the code is in `features/ai` and
@@ -349,10 +466,3 @@ documents.
 - Old values stay until the client is deleted, then all versions of the client and their
   cases, documents and tasks are deleted as well. Only the access log proves the deletion.
 - The client's data export contains them without opponents and parties.
-
-## Tests
-
-- `bun run test`: unit and integration tests. Database tests run the migrations
-  on an in-memory Postgres (`createTestDb()` from `@/tests/db`).
-- `bun run test:e2e`: Playwright. It uses the database from `.env` and deletes the
-  `@advoc8.test` users it creates.
