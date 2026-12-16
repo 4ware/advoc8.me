@@ -52,7 +52,7 @@ S for steps 1 to 4, M for steps 5 and 6.
 
 ## Result
 
-- After value: median **22.0 s** for `bun run test` when merged (8 runs, 0 failed); 30 of 30 further runs passed, and the random orders too.
+- After value: median **22.0 s** for `bun run test` when merged (8 runs, 0 failed); 30 of 30 further runs passed. Of three random file orders, one failed (see "Found after merging").
 - Real gain vs target: about 13x on the test suite, not 100x. Build, typecheck, lint and the app are unchanged.
 - Why the gap: what is left is the tests' own work, such as password hashing and rendering.
 - Review (a different Claude model in a fresh session, not another model family): **NOT PASS** on the first version. About one run in three failed, because a test that clicks a download moved the fake browser to another address and broke the next file of the same process. 18 runs by the author had missed it.

@@ -1,7 +1,7 @@
 # Ten delusional prompts: plans
 
-Planned on 2026-12-16 with the `delusional-prompts` skill. Plan 01 has been run, the
-others have not. "Likely real gain" is an estimate unless it says measured.
+Planned on 2026-12-16 with the `delusional-prompts` skill. Plans 01 and 05
+have been run, the others have not. "Likely real gain" is an estimate unless it says measured.
 
 ## Scan
 
@@ -20,7 +20,7 @@ others have not. "Likely real gain" is an estimate unless it says measured.
 | Rank | Prompt | Baseline | Target | Likely real gain | Effort | Risk | Plan |
 | ---- | ------ | -------- | ------ | ---------------- | ------ | ---- | ---- |
 | 1 | make this 100x faster | tests 277.1 s | 2.8 s | **measured: about 13x on tests (22.0 s)**; build unchanged | S | low | [01](01-make-it-100x-faster.md) |
-| 2 | be empirical | 0 automatic checks; lint and clean typecheck red | every claim gated | 5 gates, each shown to fail | S to M | low | [05](05-be-empirical.md) |
+| 2 | be empirical | 0 automatic checks; lint and clean typecheck red | every claim gated | **4 gates and a coverage floor, each shown to fail** | S to M | low | [05](05-be-empirical.md) |
 | 3 | find every hidden rule | 6 checked: 1 unguarded, 1 open, 1 unknown | all proven | 25 to 35 rules stated, most proven | M to L | low | [07](07-find-every-hidden-rule.md) |
 | 4 | a different model reviews | 0 of 25 pull requests reviewed | all code | the five riskiest areas | M | low; code leaves the house | [03](03-different-model-reviews.md) |
 | 5 | every bug becomes a test | 5 of 6 known bugs caught | all | 10 to 15 bugs guarded | S to M | low | [09](09-bugs-into-tests.md) |

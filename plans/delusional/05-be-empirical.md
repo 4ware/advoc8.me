@@ -1,6 +1,6 @@
 # 05. be empirical. prove it with numbers
 
-Status: planned
+Status: running (waiting for the last review)
 Fit: good. Checks exist, but nothing runs them.
 
 ## Measured baseline
@@ -50,10 +50,14 @@ S for the first three steps, M with E2E.
 - Test that fails on the old code: the planted faults: each gate must go red.
 - Reviewer (different model) and findings: pending; must be a different model (see plan 03)
 
-## Result (fill in after the run)
+## Result
 
-- After value:
-- Real gain vs target:
-- Why the gap:
-- Review findings closed:
-- Follow-ups:
+- After value: **4 jobs** run on every pull request (lint, typecheck, tests with a coverage floor, build) in about one minute, without secrets. `main` only accepts pull requests with all four green, also from admins.
+- Lint and typecheck pass on a clean checkout; both failed before.
+- Coverage: the 94.31% of lines in the baseline left out files that no test loads. Counted honestly it is **91.00%** of lines and 88.55% of functions. Floors: 90.5% and 88%.
+- E2E on their own Neon branch, 42 tests: 2, 1 and 0 failures in three runs, always a 5-second wait for a page the development server was still compiling. With 15 seconds: 4 of 4 runs from a cold start without a failure. An earlier run with 4 failures doesn't count, the disk was full.
+- Real gain vs target: 4 gates and a floor, not "every claim". Legal correctness and speed have no gate.
+- Planted faults caught: lint error, lint warning, wrong type, broken money formatting, database code in a browser page, stale lockfile, deleted tests, about 170 lines of new code without a test.
+- Review (a different Claude model in a fresh session): **NOT PASS** at first. Lint let warnings through, unloaded files were invisible, and 3 of 16 planted faults in two components survived. All are fixed and the 3 faults are caught.
+- Why E2E is not a gate: it needs a database and storage, so a secret, and this repository is public. Run it before merging changes users can see.
+- Follow-ups: tests for `features/ai/lib/assistant.ts`, `read-text.ts` and the client tabs with little coverage; the warnings about missing `act(...)`.

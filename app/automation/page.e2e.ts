@@ -76,7 +76,7 @@ test("sorts a letter, suggests its deadline and helps to answer", async ({ page 
   await page.getByRole("button", { name: "Einstellungen speichern" }).click()
   await expect(page.getByText("Die Einstellungen sind gespeichert.")).toBeVisible()
 
-  const headers = { origin: "http://localhost:3000" }
+  const headers = { origin: process.env.BETTER_AUTH_URL! }
   const created = await page.request.post("/api/clients", {
     headers,
     data: { ...emptyClient, lastName: "Schmidt", opponents: [] },
