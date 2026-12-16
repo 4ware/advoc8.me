@@ -28,6 +28,13 @@
       "source": "better-auth/skills",
       "sourceType": "github"
     },
+    "delusional-prompts": {
+      "commit": "ab5d82601c4cb8fd9023ffd3cb9f2d859a5c9d29",
+      "computedHash": "12484ad92b59a168b43e1bd697bdea49965c9e0bc24f547458aca8a8e0793f84",
+      "skillPath": "skills/delusional-prompts/SKILL.md",
+      "source": "TheOrcDev/skills",
+      "sourceType": "github"
+    },
     "elysiajs": {
       "commit": "1466d85aa4f2a0fec91f71311e65bbfa91aa7dc5",
       "computedHash": "a6c0405d2b902e2fe6227d612812d376f5ebb568ea55ec28634f92abf16485c4",
