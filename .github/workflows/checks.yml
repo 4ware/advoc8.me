@@ -46,7 +46,7 @@ jobs:
       - *checkout
       - *bun
       - *install
-      - run: bun run test
+      - run: bun run test:coverage
 
   build:
     runs-on: ubuntu-latest
