@@ -4,7 +4,7 @@ import { Elysia } from "elysia"
 import { createAuthApi } from "@/features/auth/api"
 import { createAuth } from "@/features/auth/lib/auth"
 import * as schema from "@/lib/db/schema"
-import { createTestDb } from "@/tests/db"
+import { createSeparateTestDb, createTestDb } from "@/tests/db"
 import { clearSentEmails, sentEmails } from "@/tests/email"
 
 const baseURL = "http://localhost:3000"
@@ -19,11 +19,15 @@ const signupBody = {
 let db: Awaited<ReturnType<typeof createTestDb>>
 let app: { handle: (request: Request) => Promise<Response> }
 
+function startApp() {
+  const auth = createAuth({ db, secret: "test-secret-with-at-least-32-characters", baseURL })
+  app = new Elysia({ prefix: "/api" }).use(createAuthApi(() => auth))
+}
+
 beforeEach(async () => {
   clearSentEmails()
   db = await createTestDb()
-  const auth = createAuth({ db, secret: "test-secret-with-at-least-32-characters", baseURL })
-  app = new Elysia({ prefix: "/api" }).use(createAuthApi(() => auth))
+  startApp()
 })
 
 // Better Auth's own endpoints, so plain requests instead of Eden.
@@ -74,13 +78,15 @@ describe("signup", () => {
   })
 
   test("keeps nothing when the Kanzlei can't be created", async () => {
+    db = await createSeparateTestDb()
+    startApp()
     await db.execute(sql`drop table member cascade`)
     const response = await post("/sign-up/email", signupBody)
     expect(response.status).toBeGreaterThanOrEqual(400)
     expect(await db.$count(schema.user)).toBe(0)
     expect(await db.$count(schema.organization)).toBe(0)
     expect(sentEmails).toHaveLength(0)
-  })
+  }, 20_000) // Starts a database of its own.
 
   test("does not reveal that an email is already registered", async () => {
     await post("/sign-up/email", signupBody)
