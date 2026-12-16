@@ -7,6 +7,7 @@ import { getToday } from "@/features/clients/lib/retention"
 import { NewTask } from "@/features/tasks/components/new-task"
 import { renderWithProviders } from "@/tests/render"
 import { CaseList } from "./case-list"
+import { CasePortal } from "./case-portal"
 import { CaseView } from "./case-view"
 import { NewCase } from "./new-case"
 
@@ -39,6 +40,7 @@ const detail = (more: Partial<CaseDetail> = {}): CaseDetail => ({
   clientName: "Anna Schmidt",
   conflictStatus: "clear",
   responsible: "Julia Meyer",
+  portal: { visible: false, note: "", noteAt: null },
   data: {
     title: "Schmidt ./. Nordbau",
     area: "labor",
@@ -285,5 +287,25 @@ test("a task loses its case when its client is removed", async () => {
   expect(calls.find(({ method }) => method === "POST")?.body).toMatchObject({
     clientId: "",
     caseId: "",
+  })
+})
+
+describe("status for the client", () => {
+  test("shows the note only together with the release", async () => {
+    const calls = serve({})
+    const actor = userEvent.setup()
+    const view = renderWithProviders(<CasePortal item={detail()} />)
+    expect(view.getByText("Nicht im Portal")).toBeInTheDocument()
+    expect(view.queryByLabelText("Was der Mandant wissen soll")).not.toBeInTheDocument()
+    await actor.click(view.getByLabelText("Im Mandantenportal zeigen"))
+    await actor.type(view.getByLabelText("Was der Mandant wissen soll"), "Klage eingereicht")
+    await actor.click(view.getByLabelText("Mandant per E-Mail benachrichtigen"))
+    await actor.click(view.getByRole("button", { name: "Stand speichern" }))
+    expect(await view.findByText("Der Stand ist gespeichert.")).toBeInTheDocument()
+    expect(calls.find(({ method }) => method === "PUT")).toMatchObject({
+      path: "cases/k1/portal",
+      body: { visible: true, note: "Klage eingereicht", notify: true },
+    })
+    expect(view.getByLabelText("Mandant per E-Mail benachrichtigen")).not.toBeChecked()
   })
 })

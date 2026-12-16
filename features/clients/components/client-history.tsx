@@ -12,8 +12,10 @@ import { FormDialog } from "@/features/clients/components/form-dialog"
 import {
   useAddCommunication,
   useDeleteCommunication,
+  useMarkMessageRead,
 } from "@/features/clients/hooks/use-clients"
 import { getClientErrorMessage } from "@/features/clients/lib/client-error"
+import { getReplySubject } from "@/features/clients/lib/reply-subject"
 import { channelOptions, directionOptions } from "@/features/clients/lib/options"
 import { getToday } from "@/features/clients/lib/retention"
 import {
@@ -29,19 +31,23 @@ import { formatDateTime } from "@/lib/format-date"
 
 function CommunicationForm({
   client,
+  replyTo,
   onDone,
 }: {
   client: ClientDetail
+  /** A portal message to answer, which counts as reading it. */
+  replyTo?: Communication
   onDone: () => void
 }) {
   const add = useAddCommunication(client.id)
+  const { mutate: markRead } = useMarkMessageRead(client.id)
   const hasPortal = client.portalAccess.some(({ acceptedAt }) => acceptedAt)
   const defaultValues: CommunicationInput = {
     channel: hasPortal ? "portal" : "phone",
     direction: "inbound",
     occurredOn: getToday(),
     contactId: "",
-    subject: "",
+    subject: replyTo ? getReplySubject(replyTo.subject) : "",
     content: "",
     visibleToClient: false,
   }
@@ -55,6 +61,7 @@ function CommunicationForm({
       } catch {
         return // Shown through `add.error`.
       }
+      if (replyTo && !replyTo.readAt) markRead(replyTo.id)
       onDone()
     },
   })
@@ -69,14 +76,16 @@ function CommunicationForm({
       }}
     >
       {add.error ? <FormMessage>{getClientErrorMessage(add.error)}</FormMessage> : null}
-      <form.AppField name="channel">
-        {(field) => (
-          <field.SelectField
-            label="Art"
-            options={channelOptions.filter(({ value }) => value !== "portal" || hasPortal)}
-          />
-        )}
-      </form.AppField>
+      {replyTo ? null : (
+        <form.AppField name="channel">
+          {(field) => (
+            <field.SelectField
+              label="Art"
+              options={channelOptions.filter(({ value }) => value !== "portal" || hasPortal)}
+            />
+          )}
+        </form.AppField>
+      )}
       <form.Subscribe selector={(state) => state.values.channel}>
         {(channel) =>
           channel === "portal" ? (
@@ -142,7 +151,29 @@ function CommunicationForm({
   )
 }
 
-function HistoryEntry({ clientId, entry }: { clientId: string; entry: Communication }) {
+/** Who has read a portal message, seen from the Kanzlei. */
+function ReadState({ entry }: { entry: Communication }) {
+  if (!entry.visibleToClient || isClientMessage(entry)) return null
+  return entry.readAt
+    ? ` · vom Mandanten gelesen am ${formatDateTime(entry.readAt)}`
+    : " · vom Mandanten noch nicht gelesen"
+}
+
+const isClientMessage = ({ channel, direction }: Communication) =>
+  channel === "portal" && direction === "inbound"
+
+function HistoryEntry({
+  clientId,
+  entry,
+  onReply,
+}: {
+  clientId: string
+  entry: Communication
+  /** Missing when the client can't be reached through the portal. */
+  onReply?: () => void
+}) {
+  const markRead = useMarkMessageRead(clientId)
+  const isNew = isClientMessage(entry) && !entry.readAt
   const [deleting, setDeleting] = React.useState(false)
   const remove = useDeleteCommunication(clientId)
   const isNote = entry.channel === "note"
@@ -151,6 +182,7 @@ function HistoryEntry({ clientId, entry }: { clientId: string; entry: Communicat
     <li className="border-t px-5 py-4 text-sm first:border-t-0">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <p className="font-medium break-words">{entry.subject}</p>
+        {isNew ? <Badge>Neu</Badge> : null}
         <Badge variant="outline">{channelLabels[entry.channel]}</Badge>
         {isNote ? null : <Badge variant="outline">{directionLabels[entry.direction]}</Badge>}
         {entry.visibleToClient ? <Badge variant="secondary">Im Portal</Badge> : null}
@@ -158,9 +190,38 @@ function HistoryEntry({ clientId, entry }: { clientId: string; entry: Communicat
       <p className="mt-0.5 text-xs text-muted-foreground">
         {formatDateTime(entry.occurredAt)} · {entry.authorName}
         {entry.contactName ? ` · mit ${entry.contactName}` : ""}
+        <ReadState entry={entry} />
       </p>
       {entry.content ? (
         <p className="mt-2 break-words whitespace-pre-line">{entry.content}</p>
+      ) : null}
+      {isClientMessage(entry) ? (
+        <div className="mt-1 -ml-2.5 flex flex-wrap gap-1">
+          {onReply ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Auf „${entry.subject}“ antworten`}
+              onClick={onReply}
+            >
+              Antworten
+            </Button>
+          ) : null}
+          {isNew ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`„${entry.subject}“ als gelesen markieren`}
+              disabled={markRead.isPending}
+              onClick={() => markRead.mutate(entry.id)}
+            >
+              Als gelesen markieren
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {markRead.error ? (
+        <FormMessage>{getClientErrorMessage(markRead.error)}</FormMessage>
       ) : null}
       {entry.canDelete ? (
         <Button
@@ -189,6 +250,8 @@ function HistoryEntry({ clientId, entry }: { clientId: string; entry: Communicat
 
 export function ClientHistory({ client }: { client: ClientDetail }) {
   const [adding, setAdding] = React.useState(false)
+  const [replyTo, setReplyTo] = React.useState<Communication>()
+  const hasPortal = client.portalAccess.some(({ acceptedAt }) => acceptedAt)
   return (
     <Panel
       title="Kommunikationshistorie"
@@ -202,7 +265,12 @@ export function ClientHistory({ client }: { client: ClientDetail }) {
       {client.communications.length ? (
         <ul>
           {client.communications.map((entry) => (
-            <HistoryEntry key={entry.id} clientId={client.id} entry={entry} />
+            <HistoryEntry
+              key={entry.id}
+              clientId={client.id}
+              entry={entry}
+              onReply={hasPortal ? () => setReplyTo(entry) : undefined}
+            />
           ))}
         </ul>
       ) : (
@@ -215,6 +283,20 @@ export function ClientHistory({ client }: { client: ClientDetail }) {
         onOpenChange={setAdding}
       >
         <CommunicationForm client={client} onDone={() => setAdding(false)} />
+      </FormDialog>
+      <FormDialog
+        title="Antworten"
+        description={`Auf „${replyTo?.subject}“`}
+        open={replyTo !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setReplyTo(undefined)
+        }}
+      >
+        <CommunicationForm
+          client={client}
+          replyTo={replyTo}
+          onDone={() => setReplyTo(undefined)}
+        />
       </FormDialog>
     </Panel>
   )

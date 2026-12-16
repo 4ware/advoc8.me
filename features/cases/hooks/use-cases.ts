@@ -5,6 +5,7 @@ import { unwrapCase } from "@/features/cases/lib/case-error"
 import { casesKey } from "@/features/cases/lib/query-key"
 import type {
   CaseInput,
+  CasePortalValues,
   CaseQuery,
   CaseStatusValues,
   CreateCaseValues,
@@ -67,6 +68,9 @@ export const useUpdateCase = (id: string) =>
 
 export const useChangeCaseStatus = (id: string) =>
   useCaseMutation((values: CaseStatusValues) => unwrapCase(cases({ id }).status.post(values)))
+
+export const useChangeCasePortal = (id: string) =>
+  useCaseMutation((values: CasePortalValues) => unwrapCase(cases({ id }).portal.put(values)))
 
 /** Changes the party with this id, or adds a new one. */
 export const useSaveParty = (id: string, partyId?: string) =>

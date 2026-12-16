@@ -258,6 +258,7 @@ export async function getClient(
       contactName,
       authorName: entry.authorName,
       visibleToClient: entry.visibleToClient,
+      readAt: entry.visibleToClient ? (entry.readAt?.getTime() ?? null) : null,
       canDelete:
         entry.channel !== "portal" &&
         (staff.canManage || entry.authorUserId === staff.userId),
@@ -311,7 +312,7 @@ export function toClientInput(row: typeof client.$inferSelect): ClientInput {
 }
 
 export function updateClient(
-  db: Database,
+  db: Pick<Database, "transaction">,
   staff: Staff,
   clientId: string,
   input: ClientInput

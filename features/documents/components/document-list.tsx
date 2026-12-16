@@ -49,7 +49,12 @@ function DocumentRow({
       <p className="flex flex-wrap items-center gap-2">
         <TextLink href={`/documents/${document.id}`}>{document.title}</TextLink>
         <Badge variant="outline">{documentCategoryLabels[document.category]}</Badge>
-        {document.sharedVersion ? <Badge variant="secondary">Freigegeben</Badge> : null}
+        {document.isNew ? <Badge>Neu</Badge> : null}
+        {document.fromClient ? (
+          <Badge variant="secondary">Vom Mandanten</Badge>
+        ) : document.sharedVersion ? (
+          <Badge variant="secondary">Freigegeben</Badge>
+        ) : null}
       </p>
       <p className="mt-0.5 text-muted-foreground">
         {fileTypes[document.fileType]}, {formatSize(document.size)} · Version{" "}

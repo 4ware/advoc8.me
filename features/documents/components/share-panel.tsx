@@ -24,10 +24,12 @@ function ShareControls({ document }: { document: DocumentDetail }) {
 
   return (
     <div className="flex flex-col items-start gap-4 p-5 text-sm">
+      {document.fromClient ? <p>Der Mandant hat dieses Dokument im Portal hochgeladen.</p> : null}
       {document.sharedVersion ? (
         <p>
           Der Mandant sieht <strong>Version {document.sharedVersion}</strong> im Portal,
-          freigegeben am {formatDateTime(document.sharedAt!)} von {document.sharedBy}.
+          {document.fromClient && document.sharedVersion === 1 ? " hochgeladen" : " freigegeben"} am{" "}
+          {formatDateTime(document.sharedAt!)} von {document.sharedBy}.
           {isCurrentShared ? null : " Die aktuelle Version ist noch nicht freigegeben."}
         </p>
       ) : (

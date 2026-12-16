@@ -163,6 +163,7 @@ test("keeps, finds, creates and shares documents", async ({ page, browser }) => 
   await other.getByLabel("Passwort wiederholen", { exact: true }).fill(password)
   await other.getByRole("button", { name: "Zugang einrichten" }).click()
   await expect(other).toHaveURL("/portal")
+  await other.getByRole("link", { name: "Dokumente" }).click()
   const sharedDownload = other.waitForEvent("download")
   await other.getByRole("button", { name: "Anschreiben herunterladen" }).click()
   const shared = await sharedDownload

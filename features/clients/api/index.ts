@@ -10,6 +10,7 @@ import {
   deleteCommunication,
   deleteContact,
   deleteOpponent,
+  markMessageRead,
   saveContact,
 } from "@/features/clients/lib/client-records"
 import {
@@ -44,11 +45,13 @@ import {
   dataExportSchema,
   opponentInputSchema,
   portalInviteSchema,
+  portalNewsSchema,
   statusInputSchema,
 } from "@/features/clients/types/client"
+import { listPortalNews } from "@/features/portal/lib/portal-news"
+import { notifyPortalUsers } from "@/features/portal/lib/portal-notices"
 import {
   inviteToPortal,
-  notifyPortalUsers,
   resendPortalInvitation,
   revokePortalAccess,
 } from "@/features/portal/lib/portal-service"
@@ -116,6 +119,10 @@ export const createClientApi = (resolveDeps: () => ClientApiDeps) =>
         detail: detail("Look for conflicts of interest without saving anything"),
       }
     )
+    .get("/portal-news", async ({ db, staff }) => listPortalNews(db, staff), {
+      response: { ...clientErrors, 200: portalNewsSchema },
+      detail: detail("List what is new from the client portal"),
+    })
     .get("/:id", async ({ db, staff, params }) => getClient(db, staff, params.id), {
       params: idParams,
       response: { ...clientErrors, 200: clientDetailSchema },
@@ -191,7 +198,13 @@ export const createClientApi = (resolveDeps: () => ClientApiDeps) =>
       "/:id/communications",
       async ({ db, staff, portal, params, body }) => {
         const entry = await addCommunication(db, staff, params.id, body)
-        if (entry.visibleToClient) await notifyPortalUsers(portal, staff, params.id, entry.id)
+        if (entry.visibleToClient) {
+          await notifyPortalUsers(portal, staff, params.id, {
+            kind: "message",
+            noticeId: entry.id,
+            tab: "messages",
+          })
+        }
         return { ok: true as const }
       },
       {
@@ -209,6 +222,16 @@ export const createClientApi = (resolveDeps: () => ClientApiDeps) =>
         params: entryParams,
         response: ok,
         detail: detail("Delete from the communication history"),
+      }
+    )
+    .post(
+      "/:id/communications/:entryId/read",
+      async ({ db, staff, params }) =>
+        done(markMessageRead(db, staff, params.id, params.entryId)),
+      {
+        params: entryParams,
+        response: ok,
+        detail: detail("Mark a client's message as read"),
       }
     )
     .post(

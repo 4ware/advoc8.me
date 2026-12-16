@@ -109,7 +109,7 @@ describe("Dashboard", () => {
     answer = () => Response.json({ code: "FAILED" }, { status: 500 })
     const { findAllByText, getAllByRole, queryByText } = renderDashboard()
     expect(await findAllByText("Nicht verfügbar")).toHaveLength(4)
-    expect(getAllByRole("alert")).toHaveLength(2)
+    expect(getAllByRole("alert")).toHaveLength(3)
     expect(queryByText("Noch keine Akten.")).not.toBeInTheDocument()
     expect(queryByText("Keine Termine oder Fristen für heute.")).not.toBeInTheDocument()
     expect(queryByText("Nichts überfällig")).not.toBeInTheDocument()

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  boolean,
   customType,
   index,
   integer,
@@ -47,6 +48,10 @@ export const document = pgTable(
     sharedVersion: integer("shared_version"),
     sharedAt: timestamp("shared_at"),
     sharedBy: text("shared_by").default("").notNull(),
+    /** Uploaded by the client in the portal. */
+    fromClient: boolean("from_client").default(false).notNull(),
+    /** When someone in the Kanzlei first opened the client's upload. */
+    seenAt: timestamp("seen_at"),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },

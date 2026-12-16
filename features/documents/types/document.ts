@@ -148,6 +148,10 @@ export const documentItemSchema = z.object({
   caseReference: z.string().nullable(),
   currentVersion: z.number(),
   sharedVersion: z.number().nullable(),
+  /** Uploaded by the client in the portal. */
+  fromClient: z.boolean(),
+  /** ... and not opened by anyone in the Kanzlei yet. */
+  isNew: z.boolean(),
   updatedAt: z.number(),
   updatedBy: z.string(),
   ...fileFields,
@@ -183,6 +187,7 @@ export const documentDetailSchema = z.object({
   sharedVersion: z.number().nullable(),
   sharedAt: z.number().nullable(),
   sharedBy: z.string(),
+  fromClient: z.boolean(),
   canDelete: z.boolean(),
   versions: z.array(documentVersionSchema),
   /** The text of the current version if it was written here. */
@@ -197,6 +202,8 @@ export const sharedDocumentSchema = z.object({
   fileType: z.enum(fileTypeNames),
   size: z.number(),
   sharedAt: z.number(),
+  /** The client has uploaded it, instead of the Kanzlei. */
+  fromClient: z.boolean(),
 })
 export type SharedDocument = z.infer<typeof sharedDocumentSchema>
 

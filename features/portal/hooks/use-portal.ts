@@ -1,11 +1,14 @@
 "use client"
 
+import * as React from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { authClient } from "@/features/auth/lib/auth-client"
 import { unwrapAuth } from "@/features/auth/lib/auth-error"
 import type { JoinValues } from "@/features/auth/types/auth"
 import { unwrapClient } from "@/features/clients/lib/client-error"
+import { createUploader } from "@/features/documents/lib/uploader"
 import type { SharedDocument } from "@/features/documents/types/document"
+import type { IntakeData } from "@/features/intake/types/intake"
 import type { PortalAcceptValues, PortalMessageValues } from "@/features/portal/types/portal"
 import { api } from "@/lib/api"
 import { downloadFile } from "@/lib/download-file"
@@ -30,6 +33,38 @@ export function useSendMessage(clientId: string) {
       unwrapClient(portal({ clientId }).messages.post(values)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: portalKey }),
   })
+}
+
+export function useMarkRead(clientId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (ids: string[]) =>
+      unwrapClient(portal({ clientId }).messages.read.post({ ids })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: portalKey }),
+  })
+}
+
+export function useSubmitIntake(clientId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (values: IntakeData) => unwrapClient(portal({ clientId }).intake.post(values)),
+    // Also after an error: the Kanzlei may have withdrawn it.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: portalKey }),
+  })
+}
+
+/** Uploads for the Kanzlei, through Uppy because `fetch` reports no progress. */
+export function usePortalUploader(clientId: string) {
+  const queryClient = useQueryClient()
+  const [uppy] = React.useState(() =>
+    createUploader({
+      endpoint: `/api/portal/${clientId}/documents`,
+      meta: { title: "", caseId: "" },
+      maxFiles: 20,
+      onSaved: () => void queryClient.invalidateQueries({ queryKey: portalKey }),
+    })
+  )
+  return uppy
 }
 
 export function useDownloadSharedDocument(clientId: string) {

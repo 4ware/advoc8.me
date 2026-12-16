@@ -109,6 +109,14 @@ export type CreateCaseValues = z.infer<typeof createCaseSchema>
 export const caseStatusSchema = z.object({ status: z.enum(caseStatuses), note: text(1000) })
 export type CaseStatusValues = z.infer<typeof caseStatusSchema>
 
+/** What the client sees of the case in the portal. */
+export const casePortalSchema = z.object({
+  visible: z.boolean(),
+  note: text(2000),
+  notify: z.boolean(),
+})
+export type CasePortalValues = z.infer<typeof casePortalSchema>
+
 export const partyInputSchema = z.object({
   role: z.enum(partyRoles),
   name: nameSchema,
@@ -216,6 +224,7 @@ export const caseLogActions = [
   "invoice-discarded",
   "invoice-issued",
   "invoice-cancelled",
+  "portal-changed",
   "payment-added",
   "payment-reversed",
 ] as const
@@ -248,6 +257,7 @@ export const caseLogActionLabels: Record<CaseLogAction, string> = {
   "invoice-discarded": "Rechnungsentwurf verworfen",
   "invoice-issued": "Rechnung gestellt",
   "invoice-cancelled": "Rechnung storniert",
+  "portal-changed": "Stand für den Mandanten geändert",
   "payment-added": "Zahlung gebucht",
   "payment-reversed": "Zahlung storniert",
 }
@@ -269,6 +279,7 @@ export const caseDetailSchema = z.object({
   clientName: z.string(),
   conflictStatus: z.enum(conflictStatuses),
   responsible: z.string().nullable(),
+  portal: z.object({ visible: z.boolean(), note: z.string(), noteAt: z.number().nullable() }),
   /** The same fields the form edits. */
   data: caseInputSchema,
   parties: z.array(partySchema),

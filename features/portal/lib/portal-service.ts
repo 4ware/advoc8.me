@@ -1,4 +1,7 @@
-import { and, asc, desc, eq, inArray, isNotNull, or } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm"
+import { listSharedInvoices } from "@/features/billing/lib/invoice-service"
+import { invoiceKindLabels } from "@/features/billing/types/billing"
+import { caseStatusLabels } from "@/features/cases/types/case"
 import { lockClient, logAction, type Staff } from "@/features/clients/lib/client-access"
 import { ClientError } from "@/features/clients/lib/client-error"
 import { describeClientData, describeCommunication } from "@/features/clients/lib/client-export"
@@ -10,22 +13,35 @@ import {
   findPortalInvitation,
   portalInvitationUrl,
 } from "@/features/portal/lib/portal-access"
-import { sendMessageNotices, sendPortalInvitation } from "@/features/portal/lib/portal-emails"
+import { sendPortalInvitation } from "@/features/portal/lib/portal-emails"
+import { notifyStaff } from "@/features/portal/lib/portal-notices"
 import type {
   PortalAcceptValues,
   PortalClient,
   PortalMessageValues,
+  PortalUploadValues,
 } from "@/features/portal/types/portal"
-import { listSharedDocuments, readSharedFile } from "@/features/documents/lib/document-service"
+import {
+  listSharedDocuments,
+  readSharedFile,
+  uploadDocument,
+} from "@/features/documents/lib/document-service"
+import {
+  describeIntakes,
+  getPortalIntake,
+  submitIntake,
+} from "@/features/intake/lib/intake-service"
+import type { IntakeData } from "@/features/intake/types/intake"
 import type { Database } from "@/lib/db"
 import {
   client,
   clientCommunication,
   clientPortalAccess,
-  member,
+  legalCase,
   organization,
   user,
 } from "@/lib/db/schema"
+import { formatMoney } from "@/lib/money"
 
 /** Database plus what is needed to build the links in emails. */
 export type PortalContext = { db: Database; secret: string; baseURL: string }
@@ -175,7 +191,7 @@ async function findPortalClient(db: Database, portalUser: PortalUser, clientId: 
 
 const findVisibleCommunications = (db: Database, clientIds: string[]) =>
   db
-    .select()
+    .select({ entry: clientCommunication, isUnread: sql<boolean>`(${isUnread})` })
     .from(clientCommunication)
     .where(
       and(
@@ -185,15 +201,50 @@ const findVisibleCommunications = (db: Database, clientIds: string[]) =>
     )
     .orderBy(desc(clientCommunication.occurredAt), desc(clientCommunication.createdAt))
 
+/** What is new to the client: entries of the Kanzlei nobody has opened here yet. */
+const isUnread = and(
+  isNull(clientCommunication.readAt),
+  or(ne(clientCommunication.channel, "portal"), eq(clientCommunication.direction, "outbound"))
+)
+
+/** Released cases only, with what the Kanzlei wrote for the client. */
+async function listReleasedCases(db: Database, clientIds: string[]) {
+  const rows = await db
+    .select({ row: legalCase, responsible: user.name })
+    .from(legalCase)
+    .leftJoin(user, eq(user.id, legalCase.responsibleUserId))
+    .where(and(inArray(legalCase.clientId, clientIds), eq(legalCase.visibleToClient, true)))
+    .orderBy(desc(legalCase.year), desc(legalCase.number))
+  return rows.map(({ row, responsible }) => ({
+    clientId: row.clientId,
+    item: {
+      id: row.id,
+      reference: row.reference,
+      title: row.title,
+      area: row.area,
+      status: row.status,
+      responsible,
+      openedOn: row.openedOn,
+      closedOn: row.closedOn,
+      note: row.clientNote,
+      noteAt: row.clientNoteAt?.getTime() ?? null,
+    },
+  }))
+}
+
 export async function getPortal(db: Database, portalUser: PortalUser): Promise<PortalClient[]> {
   const rows = await findPortalClients(db, portalUser)
   if (!rows.length) return []
   const clientIds = rows.map((row) => row.client.id)
-  const [communications, documents] = await Promise.all([
+  const [communications, documents, cases, invoices, intakes] = await Promise.all([
     findVisibleCommunications(db, clientIds),
     listSharedDocuments(db, clientIds),
+    listReleasedCases(db, clientIds),
+    listSharedInvoices(db, clientIds),
+    Promise.all(rows.map((row) => getPortalIntake(db, row.client))),
   ])
-  return rows.map(({ client: row, organizationName, responsible }) => ({
+  const invoiceFiles = new Set(invoices.map(({ invoice }) => invoice.file.id))
+  return rows.map(({ client: row, organizationName, responsible }, index) => ({
     clientId: row.id,
     organizationName,
     number: row.number,
@@ -204,12 +255,18 @@ export async function getPortal(db: Database, portalUser: PortalUser): Promise<P
     address: [row.street, `${row.postalCode} ${row.city}`.trim(), row.country]
       .filter(Boolean)
       .join(", "),
+    cases: cases.filter(({ clientId }) => clientId === row.id).map(({ item }) => item),
+    // Invoices have their own list.
     documents: documents
-      .filter((entry) => entry.clientId === row.id)
+      .filter(({ clientId, document }) => clientId === row.id && !invoiceFiles.has(document.id))
       .map(({ document }) => document),
+    invoices: invoices
+      .filter(({ clientId }) => clientId === row.id)
+      .map(({ invoice }) => invoice),
+    intake: intakes[index],
     communications: communications
-      .filter((entry) => entry.clientId === row.id)
-      .map((entry) => ({
+      .filter(({ entry }) => entry.clientId === row.id)
+      .map(({ entry, isUnread }) => ({
         id: entry.id,
         channel: entry.channel,
         direction: entry.direction,
@@ -217,8 +274,80 @@ export async function getPortal(db: Database, portalUser: PortalUser): Promise<P
         subject: entry.subject,
         content: entry.content,
         authorName: entry.authorName,
+        isUnread,
       })),
   }))
+}
+
+/** Only the given entries: another one may have arrived in the meantime. */
+export async function markPortalRead(
+  db: Database,
+  portalUser: PortalUser,
+  clientId: string,
+  ids: string[]
+) {
+  const { client: target } = await findPortalClient(db, portalUser, clientId)
+  await db
+    .update(clientCommunication)
+    .set({ readAt: new Date() })
+    .where(
+      and(
+        eq(clientCommunication.clientId, target.id),
+        eq(clientCommunication.visibleToClient, true),
+        inArray(clientCommunication.id, ids),
+        isUnread
+      )
+    )
+}
+
+/** Portal users act within the Kanzlei of their client, without any rights there. */
+const asActor = (portalUser: PortalUser, target: typeof client.$inferSelect): Staff => ({
+  userId: portalUser.userId,
+  name: portalUser.name,
+  organizationId: target.organizationId,
+  canManage: false,
+})
+
+export async function submitPortalIntake(
+  { db, baseURL }: Pick<PortalContext, "db" | "baseURL">,
+  portalUser: PortalUser,
+  clientId: string,
+  data: IntakeData
+) {
+  const { client: target } = await findPortalClient(db, portalUser, clientId)
+  await submitIntake({ db, baseURL }, asActor(portalUser, target), target.id, data)
+}
+
+const HOUR_MS = 60 * 60 * 1000
+
+/** The file becomes a document of the client, who keeps seeing this version. */
+export async function uploadPortalDocument(
+  { db, baseURL }: Pick<PortalContext, "db" | "baseURL">,
+  portalUser: PortalUser,
+  clientId: string,
+  { file, title, caseId }: PortalUploadValues
+) {
+  const { client: target } = await findPortalClient(db, portalUser, clientId)
+  if (caseId) {
+    const cases = await listReleasedCases(db, [target.id])
+    const chosen = cases.find(({ item }) => item.id === caseId)
+    if (!chosen || chosen.item.status === "closed") throw new ClientError("INVALID_REFERENCE")
+  }
+  const saved = await uploadDocument(db, asActor(portalUser, target), {
+    file,
+    title,
+    category: "other",
+    clientId: target.id,
+    caseId,
+    fromClient: true,
+  })
+  // Several files arrive one by one; one email per hour is enough.
+  await notifyStaff({ db, baseURL }, target, {
+    kind: "upload",
+    noticeId: `upload/${target.id}/${Math.floor(Date.now() / HOUR_MS)}`,
+    tab: "documents",
+  })
+  return { id: saved.id }
 }
 
 /** The client's message lands in the Kanzlei's communication history. */
@@ -248,53 +377,10 @@ export async function sendPortalMessage(
     return created.id
   })
 
-  // The responsible colleague, or the owner if there is none (any more).
-  const staff = await db
-    .select({ userId: user.id, email: user.email, role: member.role })
-    .from(member)
-    .innerJoin(user, eq(user.id, member.userId))
-    .where(
-      and(
-        eq(member.organizationId, target.organizationId),
-        or(eq(member.role, "owner"), eq(user.id, target.responsibleUserId ?? ""))
-      )
-    )
-  const responsible = staff.filter(({ userId }) => userId === target.responsibleUserId)
-  await sendMessageNotices({
-    messageId,
-    recipients: responsible.length ? responsible : staff,
-    sender: target.name,
-    url: new URL(`/clients/${target.id}?tab=history`, baseURL).toString(),
-  })
-}
-
-/** Tells the client's portal users about an entry they can now read. */
-export async function notifyPortalUsers(
-  { db, baseURL }: Pick<PortalContext, "db" | "baseURL">,
-  staff: Staff,
-  clientId: string,
-  messageId: string,
-  kind: "message" | "document" = "message"
-) {
-  const [recipients, [{ name }]] = await Promise.all([
-    db
-      .select({ userId: user.id, email: user.email })
-      .from(clientPortalAccess)
-      .innerJoin(user, eq(user.id, clientPortalAccess.userId))
-      .where(
-        and(eq(clientPortalAccess.clientId, clientId), isNotNull(clientPortalAccess.acceptedAt))
-      ),
-    db
-      .select({ name: organization.name })
-      .from(organization)
-      .where(eq(organization.id, staff.organizationId)),
-  ])
-  await sendMessageNotices({
-    messageId,
-    recipients,
-    sender: name,
-    kind,
-    url: new URL("/portal", baseURL).toString(),
+  await notifyStaff({ db, baseURL }, target, {
+    kind: "message",
+    noticeId: messageId,
+    tab: "history",
   })
 }
 
@@ -319,7 +405,11 @@ export async function exportPortalClient(
   clientId: string
 ): Promise<DataExport> {
   const { client: row, organizationName } = await findPortalClient(db, portalUser, clientId)
-  const communications = await findVisibleCommunications(db, [row.id])
+  const [communications, cases, invoices] = await Promise.all([
+    findVisibleCommunications(db, [row.id]),
+    listReleasedCases(db, [row.id]),
+    listSharedInvoices(db, [row.id]),
+  ])
   await logAction(db, portalUser, row, "exported-by-client")
   return {
     fileName: `meine-daten-${row.number}.json`,
@@ -333,7 +423,22 @@ export async function exportPortalClient(
         Datei: document.fileName,
         "Freigegeben am": new Date(document.sharedAt).toISOString(),
       })),
-      Kommunikation: communications.map((entry) =>
+      Akten: cases.map(({ item }) => ({
+        Aktenzeichen: item.reference,
+        Bezeichnung: item.title,
+        Status: caseStatusLabels[item.status],
+        Stand: item.note,
+      })),
+      Rechnungen: invoices.map(({ invoice }) => ({
+        Nummer: invoice.number,
+        Art: invoiceKindLabels[invoice.kind],
+        Datum: invoice.issuedOn,
+        "Fällig am": invoice.dueOn,
+        "Zu zahlen": formatMoney(invoice.due),
+        Offen: formatMoney(invoice.open),
+      })),
+      Mandatsaufnahmen: await describeIntakes(db, row.id),
+      Kommunikation: communications.map(({ entry }) =>
         describeCommunication({ ...entry, occurredAt: entry.occurredAt.getTime() })
       ),
     },

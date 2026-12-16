@@ -31,7 +31,7 @@ import {
   type UploadValues,
   type UploadVersionValues,
 } from "@/features/documents/types/document"
-import { notifyPortalUsers } from "@/features/portal/lib/portal-service"
+import { notifyPortalUsers } from "@/features/portal/lib/portal-notices"
 import { takeSnapshot } from "@/features/versions/lib/snapshot"
 import { saveVersion } from "@/features/versions/lib/version-service"
 import type { Database } from "@/lib/db"
@@ -123,6 +123,8 @@ export async function listDocuments(
       caseReference: legalCase.reference,
       currentVersion: document.currentVersion,
       sharedVersion: document.sharedVersion,
+      fromClient: document.fromClient,
+      isNew: sql<boolean>`(${document.fromClient} and ${document.seenAt} is null)`,
       updatedAt: document.updatedAt,
       updatedBy: documentVersion.createdBy,
       fileName: documentVersion.fileName,
@@ -202,6 +204,9 @@ export async function getDocument(
     .where(eq(documentVersion.documentId, documentId))
     .orderBy(desc(documentVersion.number))
   if (row.client) await logView(db, staff, row.client)
+  if (row.document.fromClient && !row.document.seenAt) {
+    await db.update(document).set({ seenAt: new Date() }).where(eq(document.id, documentId))
+  }
   return {
     id: row.document.id,
     title: row.document.title,
@@ -214,6 +219,7 @@ export async function getDocument(
     sharedVersion: row.document.sharedVersion,
     sharedAt: row.document.sharedAt?.getTime() ?? null,
     sharedBy: row.document.sharedBy,
+    fromClient: row.document.fromClient,
     canDelete: staff.canManage,
     versions: versions.map((version) => ({
       number: version.number,
@@ -339,10 +345,13 @@ async function writeVersion(
   }
 }
 
+/** `fromClient`: uploaded in the portal, where the client keeps seeing it. */
+type NewDocument = DocumentInput & { fromClient?: boolean }
+
 export function createDocument(
   db: Database,
   staff: Staff,
-  { title, category, ...input }: DocumentInput,
+  { title, category, fromClient = false, ...input }: NewDocument,
   { data, ...version }: NewVersion,
   /** Runs in the same transaction; if it throws, nothing is saved. */
   afterSave?: (tx: Transaction, documentId: string) => Promise<void>
@@ -358,6 +367,9 @@ export function createDocument(
           ...place,
           title,
           category,
+          ...(fromClient
+            ? { fromClient, sharedVersion: 1, sharedAt: new Date(), sharedBy: staff.name }
+            : {}),
         })
         .returning({ id: document.id })
       await tx
@@ -412,7 +424,7 @@ async function findDocument(db: Database, staff: Staff, documentId: string) {
 export const uploadDocument = async (
   db: Database,
   staff: Staff,
-  { file, ...input }: UploadValues
+  { file, ...input }: UploadValues & NewDocument
 ) => createDocument(db, staff, input, await readUpload(file))
 
 export const generateDocument = async (
@@ -538,7 +550,9 @@ async function changeDocument(
       caseId: next.caseId,
       updatedAt: new Date(),
       // Another client must not see it just because the first one could.
-      ...(isMoved ? { sharedVersion: null, sharedAt: null, sharedBy: "" } : {}),
+      ...(isMoved
+        ? { sharedVersion: null, sharedAt: null, sharedBy: "", fromClient: false }
+        : {}),
     })
     .where(eq(document.id, current.id))
   // The client's log only cares about the client, the history about the case.
@@ -635,13 +649,12 @@ export async function shareDocument(
     return current.clientId
   })
   if (notify) {
-    await notifyPortalUsers(
-      { db, baseURL },
-      staff,
-      clientId,
-      `${versionId}/${sharedAt.getTime()}`,
-      "document"
-    )
+    const isInvoice = await db.$count(invoice, eq(invoice.documentId, documentId))
+    await notifyPortalUsers({ db, baseURL }, staff, clientId, {
+      kind: isInvoice ? "invoice" : "document",
+      noticeId: `${versionId}/${sharedAt.getTime()}`,
+      tab: isInvoice ? "invoices" : "documents",
+    })
   }
 }
 
@@ -681,6 +694,7 @@ export async function listSharedDocuments(db: Database, clientIds: string[]) {
       fileType: version.fileType,
       size: version.size,
       sharedAt: row.sharedAt!.getTime(),
+      fromClient: row.fromClient,
     },
   }))
 }
@@ -709,6 +723,7 @@ export async function describeDocuments(db: Database, clientId: string) {
     Datei: version.fileName,
     Format: fileTypes[version.fileType],
     Versionen: row.currentVersion,
+    "Vom Mandanten hochgeladen": row.fromClient,
     "Angelegt am": row.createdAt.toISOString(),
     "Freigegeben am": row.sharedAt?.toISOString() ?? null,
   }))

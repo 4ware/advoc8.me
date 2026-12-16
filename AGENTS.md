@@ -83,10 +83,13 @@ Always add unit and integration tests for everything you build, plus Playwright 
 # Clients and portal (project convention)
 
 - Staff routes (`features/clients`) resolve a `Staff` with `findStaff()`; services load clients through `lockClient()` or filter by `organizationId`, never by id alone.
-- Portal routes (`features/portal`) resolve a `PortalUser`. Portal users belong to no Kanzlei and reach clients only through `client_portal_access`. Return only entries with `visibleToClient`.
+- Portal routes (`features/portal`) resolve a `PortalUser`. Portal users belong to no Kanzlei and reach clients only through `client_portal_access`. Return only what was released: entries and cases with `visibleToClient`, documents with a `sharedVersion`, invoices whose PDF is shared. Never return whole rows.
 - Every change to a client calls `logAction()`. The log outlives the client, so it never holds client names or contents.
 - New tables with client data reference `client` with `onDelete: "cascade"` and appear in `exportClient()`.
-- Emails never contain anything confidential, only a link to the portal or the client.
+- Emails never contain anything confidential, only a link to the portal or the client. Send them with `notifyPortalUsers()` or `notifyStaff()` from `features/portal/lib/portal-notices.ts`; their wording is in `notice-texts.ts`.
+- What clients write goes through the same services as the Kanzlei's own changes, with the portal user as `Staff` without rights (`asActor()`), so that logs and versions name them.
+- The intake (`features/intake`) changes a client only when the Kanzlei accepts it. Never create deadlines from it automatically.
+- Anything a client sends must show up in `listPortalNews()` until someone in the Kanzlei has seen it.
 
 # Cases (project convention)
 

@@ -13,6 +13,7 @@ import type { Database } from "@/lib/db"
 import { clientAuditLog, documentTrash, documentVersion } from "@/lib/db/schema"
 import { createTestDb } from "@/tests/db"
 import { clearSentEmails, sentEmails } from "@/tests/email"
+import { NativeFile, NativeForm } from "@/tests/native-form"
 import { memoryStorage, storedFiles } from "@/tests/storage"
 
 const baseURL = "http://localhost:3000"
@@ -107,15 +108,6 @@ const addClient = async (values: object = {}, as = cookie): Promise<string> =>
       })
     ).json()
   ).id
-
-// `File` and `FormData` are happy-dom's here, which bun's `Request` can't send.
-const NativeFile = (await new Response(
-  `--x\r\nContent-Disposition: form-data; name="f"; filename="a"\r\n\r\n\r\n--x--`,
-  { headers: { "content-type": "multipart/form-data; boundary=x" } }
-).formData()).get("f")!.constructor as typeof File
-const NativeForm = (await new Response("a=b", {
-  headers: { "content-type": "application/x-www-form-urlencoded" },
-}).formData()).constructor as typeof FormData
 
 function form(values: Record<string, string>, content: BlobPart = "Inhalt", name = "Notiz.txt") {
   const data = new NativeForm()

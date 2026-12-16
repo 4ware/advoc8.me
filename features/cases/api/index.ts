@@ -1,9 +1,9 @@
 import { Elysia } from "elysia"
 import { z } from "zod"
-import { getAuth, type Auth } from "@/features/auth/lib/auth"
 import { CaseError, caseHttpStatus } from "@/features/cases/lib/case-error"
 import {
   addNote,
+  changeCasePortal,
   changeCaseStatus,
   createCase,
   deleteNote,
@@ -19,6 +19,7 @@ import {
   caseErrorSchema,
   caseInputSchema,
   caseListSchema,
+  casePortalSchema,
   caseQuerySchema,
   caseStatusSchema,
   caseSummarySchema,
@@ -26,8 +27,9 @@ import {
   noteInputSchema,
   partyInputSchema,
 } from "@/features/cases/types/case"
+import { resolveClientApiDeps, type ClientApiDeps } from "@/features/clients/api"
 import { findStaff } from "@/features/clients/lib/client-access"
-import { getDb, type Database } from "@/lib/db"
+import { notifyPortalUsers } from "@/features/portal/lib/portal-notices"
 
 const errors = {
   400: caseErrorSchema,
@@ -50,7 +52,7 @@ async function done(work: Promise<unknown>) {
 }
 
 /** Cases with parties, notes and history, for all members of the Kanzlei. */
-export const createCaseApi = (resolveDeps: () => { auth: Auth; db: Database }) =>
+export const createCaseApi = (resolveDeps: () => Pick<ClientApiDeps, "auth" | "db" | "baseURL">) =>
   new Elysia({ name: "cases", prefix: "/cases" })
     .onError(({ error, status }) => {
       if (error instanceof CaseError) {
@@ -58,12 +60,12 @@ export const createCaseApi = (resolveDeps: () => { auth: Auth; db: Database }) =
       }
     })
     .resolve(async ({ request: { headers } }) => {
-      const { auth, db } = resolveDeps()
+      const { auth, db, baseURL } = resolveDeps()
       const session = await auth.api.getSession({ headers })
       if (!session) throw new CaseError("UNAUTHORIZED")
       const staff = await findStaff(db, session.user.id, session.session.activeOrganizationId)
       if (!staff) throw new CaseError("FORBIDDEN")
-      return { db, staff }
+      return { db, baseURL, staff }
     })
     .get("/", async ({ db, staff, query }) => listCases(db, staff, query), {
       query: caseQuerySchema,
@@ -97,6 +99,26 @@ export const createCaseApi = (resolveDeps: () => { auth: Auth; db: Database }) =
         body: caseStatusSchema,
         response: ok,
         detail: detail("Suspend, close or resume a case"),
+      }
+    )
+    .put(
+      "/:id/portal",
+      async ({ db, baseURL, staff, params, body }) => {
+        const clientId = await changeCasePortal(db, staff, params.id, body)
+        if (body.visible && body.notify) {
+          await notifyPortalUsers({ db, baseURL }, staff, clientId, {
+            kind: "case",
+            noticeId: `case/${params.id}/${Date.now()}`,
+            tab: "overview",
+          })
+        }
+        return { ok: true as const }
+      },
+      {
+        params: idParams,
+        body: casePortalSchema,
+        response: ok,
+        detail: detail("Choose what the client sees of a case in the portal"),
       }
     )
     .post(
@@ -140,4 +162,4 @@ export const createCaseApi = (resolveDeps: () => { auth: Auth; db: Database }) =
       }
     )
 
-export const caseApi = createCaseApi(() => ({ auth: getAuth(), db: getDb() }))
+export const caseApi = createCaseApi(resolveClientApiDeps)

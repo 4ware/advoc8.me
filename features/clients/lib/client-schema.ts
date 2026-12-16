@@ -112,6 +112,8 @@ export const clientCommunication = pgTable(
     subject: text("subject").notNull(),
     content: optionalText("content"),
     visibleToClient: boolean("visible_to_client").default(false).notNull(),
+    /** When the other side has read it: the Kanzlei a message, the client an entry. */
+    readAt: timestamp("read_at"),
     createdAt: createdAt(),
   },
   (table) => [index("client_communication_client_idx").on(table.clientId, table.occurredAt)]

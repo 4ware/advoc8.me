@@ -58,6 +58,7 @@ const client: ClientDetail = {
       contactName: "Tom Schmidt",
       authorName: "Julia Meyer",
       visibleToClient: true,
+      readAt: null,
       canDelete: true,
     },
   ],
@@ -324,5 +325,44 @@ describe("ClientView", () => {
     fetchSpy!.mockRestore()
     const other = await renderClient("privacy", { canManage: false })
     expect(other.queryByRole("button", { name: "Mandant löschen" })).not.toBeInTheDocument()
+  })
+})
+
+describe("messages from the portal", () => {
+  const message = {
+    ...client.communications[0],
+    id: "e7",
+    channel: "portal" as const,
+    direction: "inbound" as const,
+    subject: "Frage",
+    canDelete: false,
+  }
+  const access = { id: "a1", email: "anna@advoc8.test", expiresAt: 0, acceptedAt: 1, expired: false }
+
+  test("are new until read or answered", async () => {
+    const { calls, actor, ...view } = await renderClient("history", {
+      communications: [message],
+      portalAccess: [access],
+    })
+    expect(view.getByText("Neu")).toBeInTheDocument()
+    await actor.click(view.getByRole("button", { name: "„Frage“ als gelesen markieren" }))
+    await actor.click(view.getByRole("button", { name: "Auf „Frage“ antworten" }))
+    const dialog = await findDialog()
+    expect(dialog.getByLabelText("Betreff")).toHaveValue("AW: Frage")
+    expect(dialog.queryByLabelText("Art")).not.toBeInTheDocument()
+    await actor.click(dialog.getByRole("button", { name: "Nachricht senden" }))
+    await waitFor(() => expect(calls).toHaveLength(3))
+    expect(calls).toMatchObject([
+      { path: "/c1/communications/e7/read" },
+      { path: "/c1/communications", body: { channel: "portal", subject: "AW: Frage" } },
+      { path: "/c1/communications/e7/read" },
+    ])
+  })
+
+  test("say whether the client has read them", async () => {
+    const sent = { ...message, direction: "outbound" as const }
+    const view = await renderClient("history", { communications: [sent], portalAccess: [access] })
+    expect(view.getByText(/vom Mandanten noch nicht gelesen/)).toBeInTheDocument()
+    expect(view.queryByRole("button", { name: /antworten/ })).not.toBeInTheDocument()
   })
 })

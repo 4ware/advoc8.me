@@ -264,6 +264,8 @@ export const communicationSchema = z.object({
   contactName: z.string().nullable(),
   authorName: z.string(),
   visibleToClient: z.boolean(),
+  /** When the other side has read it; null if it has not, or cannot see it. */
+  readAt: z.number().nullable(),
   canDelete: z.boolean(),
 })
 export type Communication = z.infer<typeof communicationSchema>
@@ -325,6 +327,10 @@ export const auditActions = [
   "document-unshared",
   "document-deleted",
   "document-read-by-client",
+  "intake-requested",
+  "intake-withdrawn",
+  "intake-submitted",
+  "intake-accepted",
   "case-added",
   "case-changed",
   "billing-changed",
@@ -353,11 +359,27 @@ export const auditActionLabels: Record<AuditAction, string> = {
   "document-unshared": "Freigabe eines Dokuments beendet",
   "document-deleted": "Dokument entfernt",
   "document-read-by-client": "Dokument über das Portal geöffnet",
+  "intake-requested": "Mandatsaufnahme angefordert",
+  "intake-withdrawn": "Mandatsaufnahme zurückgezogen",
+  "intake-submitted": "Mandatsaufnahme ausgefüllt",
+  "intake-accepted": "Mandatsaufnahme übernommen",
   "case-added": "Akte angelegt",
   "case-changed": "Akte geändert",
   "billing-changed": "Abrechnung geändert",
   deleted: "Mandant gelöscht",
 }
+
+/** What clients did in the portal that nobody in the Kanzlei has looked at yet. */
+export const portalNewsSchema = z.array(
+  z.object({
+    clientId: z.string(),
+    clientName: z.string(),
+    messages: z.number(),
+    documents: z.number(),
+    hasIntake: z.boolean(),
+  })
+)
+export type PortalNews = z.infer<typeof portalNewsSchema>
 
 export const activitySchema = z.array(
   z.object({

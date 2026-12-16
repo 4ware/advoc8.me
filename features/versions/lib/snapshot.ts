@@ -138,6 +138,7 @@ async function readCase(tx: Transaction, id: string): Promise<Snapshot | null> {
       status: caseStatusLabels[row.status],
       openedOn: day(row.openedOn),
       closedOn: day(row.closedOn),
+      portal: row.visibleToClient ? ["Sichtbar", row.clientNote].filter(Boolean).join(": ") : null,
       parties: parties.map(({ role, name, reference, email, phone, address, notes }) =>
         join(`${partyRoleLabels[role]}: ${name}`, reference, email, phone, address, notes)
       ),
