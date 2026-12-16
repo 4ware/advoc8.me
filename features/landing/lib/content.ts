@@ -7,6 +7,12 @@ import type {
   PreviewStat,
 } from "@/features/landing/types/landing"
 
+/** Of the software, as in `LICENSE`. */
+export const license = {
+  name: "AGPL-3.0",
+  url: "https://www.gnu.org/licenses/agpl-3.0.html",
+}
+
 export const heroBadges = ["Offen statt abhängig", "Für Kanzleien gedacht"]
 
 export const previewStats: PreviewStat[] = [
@@ -156,12 +162,12 @@ export const landingFaqs: LandingFaq[] = [
   {
     question: "Was bedeutet Open Source für meine Kanzlei?",
     answer:
-      "Open Source bedeutet, dass der Quellcode öffentlich einsehbar ist. Das schafft Transparenz und ermöglicht es, die Software gemeinsam weiterzuentwickeln. Informationen zur konkreten Lizenz werden hier ergänzt.",
+      "Open Source bedeutet, dass der Quellcode öffentlich einsehbar ist. Das schafft Transparenz und ermöglicht es, die Software gemeinsam weiterzuentwickeln. advoc8.me steht unter der GNU Affero General Public License, Version 3 (AGPL-3.0): Sie dürfen die Software unter ihren Bedingungen nutzen, verändern und weitergeben. Wer eine veränderte Fassung über das Internet anbietet, muss deren Nutzern auch den Quellcode anbieten.",
   },
   {
     question: "Kann ich die Software schon ausprobieren?",
     answer:
-      "Ja. Über „Kanzlei registrieren“ legen Sie ein Konto für Ihre Kanzlei an und gelangen in Ihr Dashboard. Akten, Mandanten, Kalender und Dokumente lassen sich dort noch nicht anlegen, diese Bereiche entstehen gerade.",
+      "Ja. Über „Kanzlei registrieren“ legen Sie ein Konto für Ihre Kanzlei an und gelangen in Ihr Dashboard. Dort verwalten Sie Mandanten, Akten, Fristen und Dokumente, erfassen Zeiten und schreiben Rechnungen.",
   },
   {
     question: "Ist ein eigener Betrieb möglich?",

@@ -12,6 +12,7 @@ in German; code and documentation are in English.
 - [Project structure](#project-structure)
 - [Contributing](#contributing)
 - [Production](#production)
+- [License](#license)
 - Technical guides: [Database](#database) · [API](#api) · [Email](#email) · [Tests](#tests) · [Landing page](#landing-page)
 - Features: [Login and Kanzleien](#login-and-kanzleien) · [Clients and client portal](#clients-and-client-portal) · [Cases](#cases) · [Deadlines, tasks and calendar](#deadlines-tasks-and-calendar) · [Documents](#documents) · [Time tracking and billing](#time-tracking-and-billing) · [Controlling](#controlling) · [AI and workflows](#ai-and-workflows) · [Versions](#versions)
 
@@ -466,3 +467,10 @@ documents.
 - Old values stay until the client is deleted, then all versions of the client and their
   cases, documents and tasks are deleted as well. Only the access log proves the deletion.
 - The client's data export contains them without opponents and parties.
+
+## License
+
+advoc8.me is licensed under the [GNU Affero General Public License, version 3](LICENSE)
+(`AGPL-3.0-only`). You may use, change and share it under its terms. Anyone who offers a
+changed version over a network has to offer its users the source code of that version
+(section 13).

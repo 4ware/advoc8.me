@@ -1,5 +1,6 @@
 import { ArrowUpRightIcon } from "lucide-react"
 import { Logo } from "@/components/logo"
+import { license } from "@/features/landing/lib/content"
 
 export function LandingFooter() {
   return (
@@ -12,6 +13,14 @@ export function LandingFooter() {
       </p>
       <div className="flex items-center gap-6 text-[9px] text-muted-foreground max-[760px]:w-full max-[760px]:justify-between max-[760px]:border-t max-[760px]:pt-[18px]">
         <span>© {new Date().getFullYear()} advoc8.me</span>
+        <a
+          href={license.url}
+          target="_blank"
+          rel="noreferrer"
+          className="text-heading transition-colors hover:text-secondary-foreground"
+        >
+          Lizenz: {license.name}
+        </a>
         <a
           href="#open-source"
           className="flex items-center gap-[5px] text-heading transition-colors hover:text-secondary-foreground"

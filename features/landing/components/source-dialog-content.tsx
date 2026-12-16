@@ -2,6 +2,7 @@ import { ArrowRightIcon } from "lucide-react"
 import { DialogDescription } from "@/components/ui/dialog"
 import { GithubIcon } from "@/features/landing/components/github-icon"
 import { SignupLink } from "@/features/landing/components/signup-link"
+import { license } from "@/features/landing/lib/content"
 
 /** Body of the open source dialog, leading on to the signup. */
 export function SourceDialogContent() {
@@ -10,8 +11,16 @@ export function SourceDialogContent() {
       <GithubIcon className="mb-5 size-10 text-heading" />
       <DialogDescription className="mb-[15px] text-[14px] leading-[1.8]">
         advoc8.me ist als Open-Source-SaaS für Rechtsanwaltskanzleien gedacht.
-        Der öffentliche Projektlink und die Informationen zur Lizenz werden hier
-        ergänzt.
+        Die Software steht unter der{" "}
+        <a
+          href={license.url}
+          target="_blank"
+          rel="noreferrer"
+          className="text-heading underline underline-offset-4"
+        >
+          GNU Affero General Public License, Version 3
+        </a>{" "}
+        ({license.name}). Der öffentliche Projektlink wird hier ergänzt.
       </DialogDescription>
       <p className="mb-[15px] text-[14px] leading-[1.8] text-muted-foreground">
         Ihre Kanzlei können Sie schon jetzt registrieren.
