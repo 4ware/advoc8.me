@@ -254,6 +254,52 @@ describe("Portal", () => {
     )
   })
 
+  test("shows clients their own data and lets them download it", async () => {
+    const requests: string[] = []
+    let isBroken = false
+    let answer = () => {}
+    const answered = new Promise<void>((resolve) => (answer = resolve))
+    fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (
+      input: RequestInfo | URL,
+      init?: RequestInit
+    ) => {
+      if ((init?.method ?? "GET") === "GET") return Response.json([portalClient])
+      requests.push(new URL(String(input)).pathname)
+      await answered
+      return isBroken
+        ? Response.json({ code: "FAILED" }, { status: 500 })
+        : Response.json({ fileName: "daten.json", data: { Name: "Anna Schmidt" } })
+    }) as typeof fetch)
+    const files: Blob[] = []
+    const createUrl = spyOn(URL, "createObjectURL").mockImplementation((file) => {
+      files.push(file as Blob)
+      return "blob:x"
+    })
+    try {
+      const view = renderWithProviders(<Portal tab="data" />)
+      const panel = within(await view.findByRole("region", { name: "Ihre Daten" }))
+      expect(panel.getByText("Adresse").nextSibling).toHaveTextContent("Berlin")
+      expect(panel.getByText("Telefon").nextSibling).toHaveTextContent("–")
+
+      const download = panel.getByRole("button", { name: "Daten herunterladen" })
+      await userEvent.click(download)
+      // A second click must not ask again while the first is under way.
+      await waitFor(() => expect(download).toBeDisabled())
+      await userEvent.click(download)
+      answer()
+      await waitFor(() => expect(files).toHaveLength(1))
+      expect(requests).toEqual(["/api/portal/c1/export"])
+      expect(JSON.parse(await files[0].text())).toEqual({ Name: "Anna Schmidt" })
+
+      isBroken = true
+      await userEvent.click(download)
+      expect(await panel.findByText(/Das hat leider nicht geklappt/)).toBeInTheDocument()
+      expect(files).toHaveLength(1)
+    } finally {
+      createUrl.mockRestore()
+    }
+  })
+
   test("says when there is no access", async () => {
     serve([])
     const view = renderWithProviders(<Portal />)

@@ -4,6 +4,9 @@ import { defineConfig, devices } from "@playwright/test"
 // `*.e2e.ts` (so `bun test` never picks them up).
 export default defineConfig({
   testMatch: /.*\.e2e\.ts/,
+  // The development server compiles a page when it is first opened, which can
+  // take longer than the usual 5 seconds.
+  expect: { timeout: 15_000 },
   use: {
     baseURL: "http://localhost:3000",
   },

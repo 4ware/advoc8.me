@@ -25,7 +25,7 @@ async function call(page: Page, method: string, path: string, data?: object) {
   const response = await page.request.fetch(`/api${path}`, {
     method,
     data,
-    headers: { origin: "http://localhost:3000" },
+    headers: { origin: process.env.BETTER_AUTH_URL! },
   })
   expect(response.status(), path).toBe(200)
   return response.json()

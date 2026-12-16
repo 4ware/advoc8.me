@@ -10,8 +10,9 @@
     "prebuild": "node scripts/copy-assets.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "test": "bun test --parallel --no-isolate",
+    "lint": "eslint --max-warnings 0",
+    "test": "bun test --parallel --no-isolate --timeout 20000",
+    "test:coverage": "bun run test --coverage --coverage-reporter=lcov && bun scripts/check-coverage.ts",
     "test:watch": "bun test --watch",
     "test:e2e": "playwright test",
     "email:dev": "email dev --dir features --port 3001",
@@ -23,7 +24,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@elysiajs/eden": "^1.4.9",

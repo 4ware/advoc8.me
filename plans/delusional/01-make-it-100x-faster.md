@@ -1,6 +1,6 @@
 # 01. make this 100x faster
 
-Status: running (tests done; second review and latency open)
+Status: done for the tests (latency open)
 Fit: good. One cost dominates the test suite, and the fix was tried out.
 
 ## Measured baseline
@@ -52,11 +52,12 @@ S for steps 1 to 4, M for steps 5 and 6.
 
 ## Result
 
-- After value: median **22.0 s** for `bun run test` over 8 runs so far, 0 failed; 582 tests.
+- After value: median **22.0 s** for `bun run test` when merged (8 runs, 0 failed); 30 of 30 further runs passed. Of three random file orders, one failed (see "Found after merging").
 - Real gain vs target: about 13x on the test suite, not 100x. Build, typecheck, lint and the app are unchanged.
 - Why the gap: what is left is the tests' own work, such as password hashing and rendering.
 - Review (a different Claude model in a fresh session, not another model family): **NOT PASS** on the first version. About one run in three failed, because a test that clicks a download moved the fake browser to another address and broke the next file of the same process. 18 runs by the author had missed it.
-- Review findings closed: the cause is fixed in `tests/setup.ts`; `tests/setup.test.ts` fails on the old setup. Spies are restored in `afterEach`, and the docs are corrected. The reviewer has not looked at the fix yet.
+- Review findings closed: the cause is fixed in `tests/setup.ts`; `tests/setup.test.ts` fails on the old setup. Spies are restored in `afterEach`, and the docs are corrected. Second review: **PASS**, with 10 parallel runs and 5 random orders by the reviewer, all clean.
+- Found after merging: `tests/setup.test.ts` itself depended on the order of the files; fixed with plan 05. A test also ran into its 5-second limit while the computer was swapping, so tests now get 20 seconds. Scratch copies of this work, kept in memory under `/tmp`, added to that shortage.
 - Also found: with `--parallel` alone, each file started its own database and one in five runs timed out. The database now starts on import, once per worker.
 - Bundle: the 525,665-byte chunk is PDF.js, loaded only on demand. Nothing to do.
-- Follow-ups: second review; page and API latency on a seeded Neon branch (not measured); one run took 65.7 s, which did not happen again and is unexplained.
+- Follow-ups: page and API latency on a seeded Neon branch (not measured); one run took 65.7 s, which did not happen again and is unexplained.

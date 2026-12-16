@@ -83,7 +83,7 @@ Run them with `bun run <name>`.
 | `dev` | Development server on port 3000 |
 | `build`, `start` | Production build, and the server for it |
 | `typecheck`, `lint`, `format` | TypeScript, ESLint and Prettier |
-| `test`, `test:watch` | Unit and integration tests |
+| `test`, `test:watch`, `test:coverage` | Unit and integration tests, the last with a minimum coverage |
 | `test:e2e` | Browser tests with Playwright |
 | `db:generate`, `db:migrate` | Write a migration after a schema change, and run open migrations |
 | `db:studio` | Browse and edit the database from `.env` |
@@ -111,6 +111,8 @@ Add a shadcn/ui component with `bunx shadcn@latest add <name>`.
 
 - Create a branch from the latest `main`: `feature/<slug>`, `chore/<slug>` or
   `hotfix/<slug>`. Changes reach `main` through a pull request only.
+- GitHub runs lint, typecheck, tests with coverage and the build on every pull request
+  (`.github/workflows/checks.yml`), without any secrets.
 - Before opening one, run `bun run typecheck`, `bun run lint` and `bun run test`, and
   `bun run test:e2e` for changes users can see.
 - Add tests for what you build, and update this README when setup, scripts or behavior
@@ -184,7 +186,10 @@ await sendEmail({
 - `bun run test`: unit and integration tests. Database tests run the migrations
   on an in-memory Postgres (`createTestDb()` from `@/tests/db`). It is shared and emptied
   for every test; a test that changes the schema uses `createSeparateTestDb()`. `bun run test`
-  runs files in parallel, one worker per processor core.
+  runs files in parallel, one worker per processor core. A test may take 20 seconds,
+  because a computer that is short of memory can stall for several.
+- `bun run test:coverage` also fails when the tests cover less of the app than the floors
+  in `scripts/check-coverage.ts`.
 - `bun run test:e2e`: Playwright. It uses the database from `.env` and deletes the
   `@advoc8.test` users it creates.
 - `bun test <path>` runs single files or folders, `bunx playwright test <path>` single
