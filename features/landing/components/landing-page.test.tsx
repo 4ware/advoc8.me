@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from "bun:test"
 import { cleanup, render, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { ThemeProvider } from "@/components/theme-provider"
-import { license } from "@/features/landing/lib/content"
+import { license, projectUrl } from "@/features/landing/lib/content"
 import { DialogButton } from "./dialog-button"
 import { LandingPage } from "./landing-page"
 
@@ -54,6 +54,10 @@ describe("LandingPage", () => {
     expect(
       within(dialog).getByRole("link", { name: "GNU Affero General Public License, Version 3" })
     ).toHaveAttribute("href", license.url)
+    expect(within(dialog).getByRole("link", { name: "auf GitHub" })).toHaveAttribute(
+      "href",
+      projectUrl
+    )
     expect(within(dialog).getByRole("link", { name: "Kanzlei registrieren" })).toHaveAttribute(
       "href",
       "/signup"
