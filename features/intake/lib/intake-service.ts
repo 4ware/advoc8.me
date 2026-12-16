@@ -23,6 +23,7 @@ import {
 import { notifyPortalUsers, notifyStaff } from "@/features/portal/lib/portal-notices"
 import { takeSnapshot } from "@/features/versions/lib/snapshot"
 import { saveVersion } from "@/features/versions/lib/version-service"
+import { runWorkflows } from "@/features/workflows/lib/run-workflows"
 import type { Database } from "@/lib/db"
 import { client, clientIntake, clientOpponent, clientPortalAccess } from "@/lib/db/schema"
 
@@ -282,6 +283,12 @@ export async function submitIntake(
       .set({ status: "submitted", data, submittedBy: actor.name, submittedAt })
       .where(eq(clientIntake.id, id))
     await logAction(tx, actor, target, "intake-submitted")
+    await runWorkflows(tx, actor, {
+      trigger: "intake-submitted",
+      subjectId: id,
+      clientId,
+      caseId: null,
+    })
     return { target, intakeId: id }
   })
   await notifyStaff(context, target, {

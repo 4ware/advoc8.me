@@ -22,7 +22,7 @@ export class TaskError extends Error {
 
 const fallback = "Das hat leider nicht geklappt. Bitte versuchen Sie es erneut."
 
-const messages: Record<TaskErrorCode, string> = {
+export const taskErrorMessages: Record<TaskErrorCode, string> = {
   UNAUTHORIZED: "Bitte melden Sie sich erneut an.",
   FORBIDDEN: "Dafür fehlt Ihnen die Berechtigung.",
   NOT_FOUND: "Dieser Eintrag existiert nicht mehr. Bitte laden Sie die Seite neu.",
@@ -39,7 +39,7 @@ const messages: Record<TaskErrorCode, string> = {
 export class TaskRequestError extends Error {
   constructor(value: unknown) {
     const parsed = taskErrorSchema.safeParse(value)
-    super(parsed.success ? messages[parsed.data.code] : fallback)
+    super(parsed.success ? taskErrorMessages[parsed.data.code] : fallback)
     this.name = "TaskRequestError"
   }
 }

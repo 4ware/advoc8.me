@@ -35,6 +35,7 @@ import { deleteUnusedAccounts } from "@/features/portal/lib/portal-access"
 import { discardFiles, emptyTrash } from "@/features/documents/lib/document-files"
 import { takeSnapshot } from "@/features/versions/lib/snapshot"
 import { saveVersion } from "@/features/versions/lib/version-service"
+import { runWorkflows } from "@/features/workflows/lib/run-workflows"
 import type { Database } from "@/lib/db"
 import {
   client,
@@ -374,6 +375,14 @@ export function changeStatus(
       .where(eq(client.id, current.id))
     await logAction(tx, staff, current, "status-changed")
     await saveVersion(tx, staff, "client", current.id, before)
+    if (input.status === "active") {
+      await runWorkflows(tx, staff, {
+        trigger: "client-accepted",
+        subjectId: current.id,
+        clientId: current.id,
+        caseId: null,
+      })
+    }
   })
 }
 

@@ -289,8 +289,9 @@ nothing twice; failed emails are tried again on the next run.
   top, so nothing is overwritten.
 - Templates are text with placeholders such as `{{mandant.name}}`, which are filled
   with the data of the client and the case. The result is saved as Word or PDF.
-- Text is read in the user's browser, scans included (Tesseract, German). No document
-  leaves for another service. If the window is closed too early, the list says which
+- Text is read in the user's browser, scans included (Tesseract, German), and can be
+  checked and read again on the document's page. It only leaves for another service if
+  the Kanzlei has switched on AI (see below). If the window is closed too early, the list says which
   documents can't be searched yet and offers to read them.
 - The search covers the current version of each document.
 - Sharing shows the client one chosen version in the portal. Newer versions stay
@@ -300,6 +301,35 @@ Files are in the private bucket `documents` of the Neon branch, so each branch n
 bucket and its own credential (`AWS_*` in `.env.example`). `scripts/copy-assets.mjs`
 copies the PDF and text recognition files to `public/vendor` on install and before a
 build; they are not committed.
+
+## AI and workflows
+
+Owners and admins set up both at `/automation`; the code is in `features/ai` and
+`features/workflows`.
+
+AI is optional and off until an owner or admin confirms the legal requirements (data
+processing agreement, confidentiality under § 43e BRAO, privacy notice) and switches it on.
+It uses [Mistral AI](https://mistral.ai) through the EU endpoint, which needs a paid plan.
+Set `MISTRAL_API_KEY` in `.env` and check it with `bun run ai:check`, which sends an
+invented letter. Without the key everything else keeps working.
+
+- For a document whose text was read, AI writes a summary and suggests a category, a title
+  and dates. This can start by itself after reading. The category is only entered without
+  asking if the Kanzlei wants that, and only for documents filed as "Sonstiges".
+- Deadlines are suggestions with the passage they come from; it is marked if it isn't in
+  the text. AI never calculates: the app does, with its own list of statutory periods.
+  A suggestion opens the deadline form (`/tasks/new?suggestion=<id>`), and the saved
+  deadline still needs a second person's check.
+- Drafts help when writing or changing a document, also as an answer to another one
+  (`/documents/new?reply=<id>`). The client's name and address are filled in afterwards by
+  the app, but texts of documents are sent as they are, names included. Gaps are marked
+  `{{ergänzen: …}}` and have to be filled before saving.
+- A Kanzlei can make 300 requests a day.
+
+Workflows create tasks and follow-ups when something happens: a client is accepted, a case
+is opened or closed, a document is filed, or a client sends documents or an intake. They
+never create deadlines and run once per case, document, client or intake. Days on weekends
+and nationwide holidays move to the next workday.
 
 ## Versions
 

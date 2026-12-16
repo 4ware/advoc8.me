@@ -1,6 +1,7 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
 import { expect } from "bun:test"
 import * as matchers from "@testing-library/jest-dom/matchers"
+import { setAssistantForTesting } from "@/features/ai/lib/assistant"
 import { setEmailTransportForTesting } from "@/lib/email/transport"
 import { setStorageForTesting } from "@/lib/storage"
 import { captureTransport } from "@/tests/email"
@@ -52,3 +53,7 @@ delete process.env.AWS_ENDPOINT_URL_S3
 delete process.env.AWS_ACCESS_KEY_ID
 delete process.env.AWS_SECRET_ACCESS_KEY
 setStorageForTesting(memoryStorage)
+
+// Nor ask a real AI; pass one from `@/tests/assistant` where it is needed.
+delete process.env.MISTRAL_API_KEY
+setAssistantForTesting(null)

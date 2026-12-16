@@ -40,6 +40,7 @@ export function DeadlineCalculator({
   initial,
   onCalculate,
 }: {
+  /** `eventOn` may be empty as long as it is unknown. */
   initial: Calculation | null
   onCalculate: (calculation: Calculation, preset: Preset | undefined) => void
 }) {
